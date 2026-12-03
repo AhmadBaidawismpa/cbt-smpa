@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Portal Admin - SMP AL FALAH</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link href="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.snow.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./config.js"></script>
+<style>
+:root{--green:#198754;--darkgreen:#146c43;--softgreen:#e8f5e9}
+*{box-sizing:border-box}
+body{background:#f4f6f9;font-family:'Segoe UI',Tahoma,sans-serif;color:#263238}
+.sidebar{
+  position:fixed;inset:0 auto 0 0;width:265px;background:linear-gradient(180deg,#157347 0%,#146c43 100%);
+  color:#fff;padding:18px 12px 54px;z-index:1000;overflow-y:auto;box-shadow:4px 0 20px rgba(0,0,0,.08);
+}
+.sidebar .sidebar-header{width:100%;display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 10px}
+.sidebar .school-logo{display:block;width:72px;height:72px;object-fit:contain;border-radius:50%;background:#fff;padding:5px;margin:0 auto 10px;box-shadow:0 4px 12px rgba(0,0,0,.15)}
+.sidebar .school-title{font-weight:800;font-size:16px;letter-spacing:.3px;line-height:1.2}
+.sidebar .school-address{font-size:11.5px;opacity:.88;display:block;margin-top:3px}
+.sidebar-divider{border-color:rgba(255,255,255,.22);margin:12px 0}
+.nav-group-label{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,255,255,.65);padding:10px 12px 4px;margin-top:2px}
+.sidebar .menu-wrap a{display:flex;align-items:center;gap:9px;color:#e8f5e9;text-decoration:none;padding:9px 12px;margin:2px 0;border-radius:9px;cursor:pointer;font-size:13.5px;font-weight:500;transition:all .18s ease}
+.sidebar .menu-wrap a i{width:18px;text-align:center;font-size:14px}
+.sidebar .menu-wrap a:hover{background:rgba(255,255,255,.14);color:#fff;transform:translateX(2px)}
+.sidebar .menu-wrap a.active{background:#fff;color:var(--darkgreen);font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.12)}
+.sidebar a.logout-btn{position:fixed;left:0;bottom:0;width:265px;height:44px;display:flex;align-items:center;justify-content:center;gap:8px;background:#e53245;color:#fff;text-decoration:none;font-size:14px;font-weight:700;cursor:pointer;z-index:1002}
+.sidebar a.logout-btn:hover{background:#c82333;color:#fff}
+.main-content{margin-left:265px;padding:24px 28px;max-width:1650px}
+.card-custom{border:0;border-radius:14px;box-shadow:0 4px 16px rgba(15,23,42,.055);background:#fff}
+.ql-editor{min-height:140px}
+.ql-editor img{max-width:100%;height:auto}
+.ai-panel{border:1px solid #dce8e0;border-radius:12px;padding:18px;background:#fff}
+.drop-zone{border:2px dashed #8bbba0;border-radius:14px;padding:28px;text-align:center;background:#f7fbf8;cursor:pointer}
+.drop-zone.dragover{background:#e6f4eb;border-color:var(--green)}
+.preview-question{border:1px solid #e2e8e4;border-radius:10px;padding:14px;margin-bottom:12px;background:#fff}
+#loading-overlay{position:fixed;inset:0;background:rgba(255,255,255,.92);z-index:3000;display:none;align-items:center;justify-content:center;flex-direction:column}
+.badge-pulse{display:inline-flex;align-items:center;gap:6px}
+.pulse-dot{width:8px;height:8px;border-radius:50%;background:#198754;animation:pulseAnim 1.4s infinite}
+@keyframes pulseAnim{0%{box-shadow:0 0 0 0 rgba(25,135,84,.6)}70%{box-shadow:0 0 0 7px rgba(25,135,84,0)}100%{box-shadow:0 0 0 0 rgba(25,135,84,0)}}
+#login-section{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#e8f5e9 0%,#f4f6f9 100%);padding:20px;opacity:1;visibility:visible;transition:opacity .32s ease,visibility .32s ease}
+#login-section.sembunyi{opacity:0;visibility:hidden;pointer-events:none}
+.login-card{width:100%;max-width:400px;border-radius:16px;border:0;box-shadow:0 12px 32px rgba(25,135,84,.16);overflow:hidden;background:#fff}
+.login-header{background:var(--green);color:#fff;padding:28px 20px 22px;text-align:center}
+.btn-green{background:var(--green);color:#fff;border:none;font-weight:600;padding:10px;border-radius:8px;transition:.2s}
+.btn-green:hover{background:var(--darkgreen);color:#fff}
+#app-toast-container{position:fixed;top:18px;right:18px;z-index:10000;display:flex;flex-direction:column;gap:10px;max-width:min(92vw,390px);pointer-events:none}
+.app-toast{pointer-events:auto;display:flex;align-items:flex-start;gap:10px;padding:12px 14px;border-radius:12px;background:#fff;color:#263238;box-shadow:0 10px 26px rgba(15,23,42,.14);border-left:4px solid var(--green);font-size:14px;opacity:0;transform:translateY(-10px);transition:opacity .24s ease,transform .24s ease}
+.app-toast.show{opacity:1;transform:translateY(0)}
+.app-toast.toast-success{border-left-color:#198754}
+.app-toast.toast-error{border-left-color:#dc3545}
+.app-toast.toast-warning{border-left-color:#fd7e14}
+.app-toast.toast-info{border-left-color:#0d6efd}
+.app-toast-close{background:transparent;border:0;color:#6c757d;margin-left:auto;cursor:pointer}
+#app-confirm-backdrop{position:fixed;inset:0;z-index:10001;background:rgba(15,23,42,.48);backdrop-filter:blur(2px);display:none;align-items:center;justify-content:center;padding:18px}
+#app-confirm-backdrop.show{display:flex}
+.app-confirm-box{width:100%;max-width:410px;background:#fff;border-radius:14px;box-shadow:0 16px 40px rgba(0,0,0,.22);padding:22px}
+.dashboard-welcome{position:relative;overflow:hidden;border:0;border-radius:18px;padding:clamp(20px,3vw,32px);color:#fff;background:linear-gradient(120deg,#146c43 0%,#198754 52%,#20a36a 100%);box-shadow:0 12px 30px rgba(20,108,67,.16)}
+.dashboard-marquee{overflow:hidden;white-space:nowrap;max-width:100%;margin-top:12px;border-top:1px solid rgba(255,255,255,.22);padding-top:10px}
+.dashboard-marquee span{display:inline-block;padding-left:100%;animation:dashboardTextRun 26s linear infinite;font-size:13.5px}
+@keyframes dashboardTextRun{0%{transform:translateX(0)}100%{transform:translateX(-100%)}}
+.dashboard-metric{height:100%;border:1px solid #edf1ee;border-radius:15px;background:#fff;padding:18px;box-shadow:0 5px 18px rgba(20,40,30,.05);transition:transform .22s ease,box-shadow .22s ease;cursor:pointer}
+.dashboard-metric:hover{transform:translateY(-4px);box-shadow:0 12px 26px rgba(20,40,30,.1);border-color:#b9ddc8}
+.dashboard-metric .metric-icon{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:19px;margin-bottom:12px}
+.dashboard-metric .metric-value{font-size:clamp(24px,2.5vw,32px);font-weight:800;line-height:1.1;color:#24352b}
+.dashboard-metric .metric-label{font-weight:700;color:#526158;font-size:13.5px}
+.dashboard-metric .metric-foot{font-size:12px;color:#198754;margin-top:10px}
+.option-row-card{border:1px solid #e3e8e5;border-radius:10px;padding:10px 12px;margin-bottom:10px;background:#fff}
+.option-img-thumb{max-height:84px;max-width:160px;object-fit:contain;border-radius:6px;border:1px solid #dee2e6;padding:2px}
+.print-sheet-preview{background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:24px;box-shadow:0 4px 16px rgba(0,0,0,.06);color:#000}
+.kop-surat-table{width:100%;border-bottom:3px double #000;padding-bottom:8px;margin-bottom:14px}
+.kop-surat-table td{vertical-align:middle}
+.kop-logo-img{width:68px;height:68px;object-fit:contain}
+.kartu-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.kartu-peserta-box{border:1.5px solid #1e293b;border-radius:6px;padding:10px 12px;background:#fff;page-break-inside:avoid;break-inside:avoid;font-size:11.5px}
+.kartu-kop{display:flex;align-items:center;gap:8px;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:8px}
+.kartu-kop img{width:40px;height:40px;object-fit:contain}
+.kartu-table td{padding:2px 4px;vertical-align:top}
+@media print{
+  @page{size:A4 portrait;margin:10mm}
+  body{background:#fff!important}
+  body *{visibility:hidden}
+  #printable-area-wrapper,#printable-area-wrapper *,
+  #print-admin-output,#print-admin-output *{visibility:visible}
+  #printable-area-wrapper,#print-admin-output{position:absolute;left:0;top:0;width:100%;box-shadow:none!important;border:0!important;padding:0!important}
+  .no-print{display:none!important}
+}
+@media(max-width:991px){
+  .sidebar{position:relative;width:100%;height:auto;padding:14px}
+  .sidebar a.logout-btn{position:static;width:100%;margin-top:10px;border-radius:8px}
+  .sidebar .menu-wrap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+  .nav-group-label{grid-column:1/-1}
+  .main-content{margin-left:0;padding:16px}
+  .kartu-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<div id="login-section">
+  <div class="login-card">
+    <div class="login-header">
+      <img src="https://lh3.googleusercontent.com/d/1Gd7DfEXhBhu0m2TOKgHr8xt-qAOCxYkA" alt="Logo Sekolah" class="school-logo js-school-logo" onerror="this.style.display='none'">
+      <h5 class="fw-bold mb-1">PORTAL ADMIN</h5>
+      <small class="opacity-75 js-school-name">SMP AL FALAH</small>
+    </div>
+    <div class="p-4">
+      <div id="login-error" class="alert alert-danger py-2 px-3 small mb-3" style="display:none;">
+        <i class="fa-solid fa-circle-exclamation me-1"></i> Username atau password salah!
+      </div>
+      <form id="form-login">
+        <div class="mb-3">
+          <label class="form-label small fw-semibold text-secondary">Username</label>
+          <div class="input-group">
+            <span class="input-group-text bg-light"><i class="fa-solid fa-user text-secondary"></i></span>
+            <input type="text" id="login-user" class="form-control" placeholder="Masukkan username" required>
+          </div>
+        </div>
+        <div class="mb-4">
+          <label class="form-label small fw-semibold text-secondary">Password</label>
+          <div class="input-group">
+            <span class="input-group-text bg-light"><i class="fa-solid fa-lock text-secondary"></i></span>
+            <input type="password" id="login-pass" class="form-control" placeholder="Masukkan password" required>
+            <button type="button" class="btn btn-outline-secondary" id="btn-toggle-pass"><i class="fa-solid fa-eye" id="icon-eye"></i></button>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-green w-100"><i class="fa-solid fa-right-to-bracket me-2"></i>Masuk Portal Admin</button>
+        <div class="text-center mt-3">
+          <a href="./index.html" class="small text-success text-decoration-none"><i class="fa-solid fa-arrow-left me-1"></i>Ke Halaman Ujian Siswa</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div id="app-toast-container" aria-live="polite"></div>
+<div id="app-confirm-backdrop" role="dialog" aria-modal="true">
+  <div class="app-confirm-box">
+    <div class="d-flex align-items-center gap-2 mb-2">
+      <span class="rounded-circle bg-success-subtle text-success d-inline-flex align-items-center justify-content-center" style="width:34px;height:34px;"><i class="fa-solid fa-circle-question"></i></span>
+      <h6 id="app-confirm-title" class="fw-bold mb-0">Konfirmasi Tindakan</h6>
+    </div>
+    <p id="app-confirm-message" class="text-secondary small mb-4">Apakah Anda yakin ingin melanjutkan?</p>
+    <div class="d-flex justify-content-end gap-2">
+      <button type="button" id="app-confirm-cancel" class="btn btn-sm btn-outline-secondary px-3">Batal</button>
+      <button type="button" id="app-confirm-ok" class="btn btn-sm btn-success fw-semibold px-3">Ya, Lanjutkan</button>
+    </div>
+  </div>
+</div>
+
+<aside class="sidebar">
+  <div class="sidebar-header">
+    <img src="https://lh3.googleusercontent.com/d/1Gd7DfEXhBhu0m2TOKgHr8xt-qAOCxYkA" alt="Logo Sekolah" class="school-logo js-school-logo" onerror="this.style.display='none'">
+    <div class="school-title js-school-name">SMP AL FALAH</div>
+    <span class="school-address js-school-sub">Karangharjo, Silo, Jember</span>
+  </div>
+  <hr class="sidebar-divider">
+
+  <div class="menu-wrap">
+    <div class="nav-group-label">Utama & Monitoring</div>
+    <a id="menu-dashboard" class="active" onclick="switchTab('tab-dashboard',this)"><i class="fa-solid fa-gauge-high"></i><span>Dashboard</span></a>
+    <a id="menu-monitoring" onclick="switchTab('tab-monitoring',this)"><i class="fa-solid fa-desktop"></i><span>Monitoring Ujian</span></a>
+
+    <div class="nav-group-label">Pelaksanaan & Soal</div>
+    <a id="menu-ujian" onclick="switchTab('tab-ujian',this)"><i class="fa-solid fa-file-lines"></i><span>Manajemen Ujian</span></a>
+    <a id="menu-inputsoal" onclick="switchTab('tab-inputsoal',this)"><i class="fa-solid fa-pen-to-square"></i><span>Input Soal Manual</span></a>
+    <a id="menu-genai" onclick="switchTab('tab-genai',this)"><i class="fa-solid fa-robot"></i><span>Generator Soal AI</span></a>
+    <a id="menu-banksoal" onclick="switchTab('tab-banksoal',this)"><i class="fa-solid fa-database"></i><span>Bank Soal</span></a>
+
+    <div class="nav-group-label">Evaluasi & Administrasi</div>
+    <a id="menu-rekap" onclick="switchTab('tab-rekap',this)"><i class="fa-solid fa-chart-column"></i><span>Rekap Nilai</span></a>
+    <a id="menu-cetak" onclick="switchTab('tab-cetak',this)"><i class="fa-solid fa-print"></i><span>Cetak Administrasi</span></a>
+
+    <div class="nav-group-label">Master Data & Sistem</div>
+    <a id="menu-masterdata" onclick="switchTab('tab-masterdata',this)"><i class="fa-solid fa-folder-tree"></i><span>Master Data Sekolah</span></a>
+    <a id="menu-pengaturan" onclick="switchTab('tab-pengaturan',this)"><i class="fa-solid fa-gear"></i><span>Pengaturan Sekolah</span></a>
+  </div>
+
+  <a onclick="logoutAdmin()" class="logout-btn"><i class="fa-solid fa-right-from-bracket"></i>Logout</a>
+</aside>
+
+<div id="loading-overlay">
+  <div class="spinner-border text-success mb-3"></div>
+  <div id="loading-text" class="fw-semibold text-success">Memproses...</div>
+</div>
+
+<main class="main-content">
+
+<!-- 1. DASHBOARD -->
+<section id="tab-dashboard" class="content-section">
+  <div class="dashboard-welcome mb-4">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
+      <div>
+        <div class="small text-white-50 mb-1"><i class="fa-solid fa-shield-halved me-2"></i>PORTAL ADMIN <span class="js-school-name">SMP AL FALAH</span> · SUPABASE CLOUD</div>
+        <h2 id="dashboard-greeting" class="fw-bold mb-1">Selamat Datang, Admin!</h2>
+        <div class="small opacity-90" id="dashboard-date">Memuat tanggal...</div>
+      </div>
+      <div class="d-flex gap-2">
+        <button type="button" class="btn btn-light btn-sm text-success fw-semibold rounded-pill px-3" onclick="switchTab('tab-monitoring',$('menu-monitoring'))">
+          <i class="fa-solid fa-desktop me-1"></i>Pantau Siswa Live
+        </button>
+        <button type="button" class="btn btn-outline-light btn-sm rounded-pill px-3" onclick="loadAdminDashboard()">
+          <i class="fa-solid fa-rotate me-1"></i>Perbarui
+        </button>
+      </div>
+    </div>
+    <div class="dashboard-marquee">
+      <span>Selamat datang di Portal Admin <span class="js-school-name">SMP AL FALAH</span> berbasis Supabase & GitHub. Kelola jadwal ujian, monitoring peserta aktif, bank soal, pencetakan kartu ujian, daftar hadir, berita acara, master data, dan pengaturan sekolah dalam satu sistem terpadu.</span>
+    </div>
+  </div>
+
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div>
+      <div class="fw-bold text-dark fs-6 js-nama-kegiatan">ASESMEN SUMATIF AKHIR SEMESTER (ASAS) - GANJIL</div>
+      <div class="small text-secondary">Tahun Ajaran <span class="js-tahun-ajaran">2026/2027</span></div>
+    </div>
+    <span id="dashboard-last-update" class="small text-secondary">Menunggu data...</span>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-12 col-sm-6 col-xl-3">
+      <div class="dashboard-metric" onclick="switchTab('tab-monitoring',$('menu-monitoring'))">
+        <div class="metric-icon bg-success-subtle text-success"><i class="fa-solid fa-user-clock"></i></div>
+        <div class="metric-label">Siswa Sedang Ujian</div>
+        <div class="metric-value" id="dash-siswa-online">—</div>
+        <div class="small text-secondary mt-1"><span id="dash-siswa-selesai">—</span> selesai mengerjakan</div>
+        <div class="metric-foot">Buka monitoring live <i class="fa-solid fa-arrow-right ms-1"></i></div>
+      </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+      <div class="dashboard-metric" onclick="switchTab('tab-ujian',$('menu-ujian'))">
+        <div class="metric-icon bg-info-subtle text-info"><i class="fa-solid fa-file-circle-check"></i></div>
+        <div class="metric-label">Jadwal Ujian</div>
+        <div class="metric-value" id="dash-total-ujian">—</div>
+        <div class="small text-secondary mt-1"><span id="dash-ujian-aktif">—</span> ujian aktif</div>
+        <div class="metric-foot">Kelola token & jadwal <i class="fa-solid fa-arrow-right ms-1"></i></div>
+      </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+      <div class="dashboard-metric" onclick="switchTab('tab-banksoal',$('menu-banksoal'))">
+        <div class="metric-icon bg-primary-subtle text-primary"><i class="fa-solid fa-database"></i></div>
+        <div class="metric-label">Bank Soal</div>
+        <div class="metric-value" id="dash-total-soal">—</div>
+        <div class="small text-secondary mt-1"><span id="dash-total-mapel">—</span> mata pelajaran</div>
+        <div class="metric-foot">Lihat bank soal <i class="fa-solid fa-arrow-right ms-1"></i></div>
+      </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+      <div class="dashboard-metric" onclick="switchTab('tab-rekap',$('menu-rekap'))">
+        <div class="metric-icon bg-warning-subtle text-warning"><i class="fa-solid fa-chart-column"></i></div>
+        <div class="metric-label">Rekap Nilai</div>
+        <div class="metric-value" id="dash-total-nilai">—</div>
+        <div class="small text-secondary mt-1">Rata-rata: <span id="dash-rata-rata">—</span></div>
+        <div class="metric-foot">Lihat hasil ujian <i class="fa-solid fa-arrow-right ms-1"></i></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-md-3"><div class="card card-custom p-3 h-100"><div class="small text-secondary"><i class="fa-solid fa-users text-success me-1"></i>Total Data Siswa</div><div class="fs-3 fw-bold mt-1" id="dash-master-siswa">—</div><div class="small text-muted">Terdaftar di Master Data</div></div></div>
+    <div class="col-md-3"><div class="card card-custom p-3 h-100"><div class="small text-secondary"><i class="fa-solid fa-chalkboard-user text-primary me-1"></i>Total Data Guru</div><div class="fs-3 fw-bold mt-1" id="dash-master-guru">—</div><div class="small text-muted">Pengampu & Pengawas</div></div></div>
+    <div class="col-md-3"><div class="card card-custom p-3 h-100"><div class="small text-secondary"><i class="fa-solid fa-door-open text-warning me-1"></i>Total Rombel / Kelas</div><div class="fs-3 fw-bold mt-1" id="dash-master-kelas">—</div><div class="small text-muted">Rombongan belajar aktif</div></div></div>
+    <div class="col-md-3"><div class="card card-custom p-3 h-100"><div class="small text-secondary"><i class="fa-solid fa-book text-info me-1"></i>Mata Pelajaran</div><div class="fs-3 fw-bold mt-1" id="dash-master-mapel">—</div><div class="small text-muted">Kurikulum aktif</div></div></div>
+  </div>
+  <div id="dashboard-load-status" class="small text-secondary mt-3">Mengambil ringkasan dari Supabase...</div>
+</section>
+
+<!-- 2. MONITORING SISWA -->
+<section id="tab-monitoring" class="content-section d-none">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div>
+      <h2 class="fw-bold mb-1"><i class="fa-solid fa-desktop text-success me-2"></i>Monitoring Siswa Login & Status Ujian</h2>
+      <p class="text-secondary small mb-0">Pantau aktivitas peserta secara real-time, progres pengerjaan, dan status pelanggaran layar penuh.</p>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      <div class="form-check form-switch me-2">
+        <input class="form-check-input" type="checkbox" id="auto-refresh-monitoring" checked>
+        <label class="form-check-label small fw-semibold" for="auto-refresh-monitoring">Auto Refresh (10 dtk)</label>
+      </div>
+      <button class="btn btn-success btn-sm fw-semibold" onclick="loadMonitoringData()"><i class="fa-solid fa-rotate me-1"></i>Refresh Sekarang</button>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-3"><div class="card card-custom p-3 border-start border-4 border-success"><div class="small text-secondary fw-semibold">Sedang Mengerjakan</div><div class="fs-3 fw-bold text-success" id="mon-count-mengerjakan">0</div></div></div>
+    <div class="col-6 col-md-3"><div class="card card-custom p-3 border-start border-4 border-primary"><div class="small text-secondary fw-semibold">Selesai Ujian</div><div class="fs-3 fw-bold text-primary" id="mon-count-selesai">0</div></div></div>
+    <div class="col-6 col-md-3"><div class="card card-custom p-3 border-start border-4 border-danger"><div class="small text-secondary fw-semibold">Terdapat Pelanggaran</div><div class="fs-3 fw-bold text-danger" id="mon-count-pelanggaran">0</div></div></div>
+    <div class="col-6 col-md-3"><div class="card card-custom p-3 border-start border-4 border-secondary"><div class="small text-secondary fw-semibold">Belum Login (Master Siswa)</div><div class="fs-3 fw-bold text-secondary" id="mon-count-belum">0</div></div></div>
+  </div>
+
+  <div class="card card-custom p-3 mb-4">
+    <div class="row g-3">
+      <div class="col-md-3"><label class="form-label small fw-bold">Filter Kelas</label><select id="filter-mon-kelas" class="form-select select-kelas-options" onchange="renderMonitoringTable()"><option value="">Semua Kelas</option></select></div>
+      <div class="col-md-4"><label class="form-label small fw-bold">Filter Mata Pelajaran</label><select id="filter-mon-mapel" class="form-select select-mapel-options" onchange="renderMonitoringTable()"><option value="">Semua Mata Pelajaran</option></select></div>
+      <div class="col-md-3"><label class="form-label small fw-bold">Filter Status</label><select id="filter-mon-status" class="form-select" onchange="renderMonitoringTable()"><option value="">Semua Status</option><option value="MENGERJAKAN">Sedang Mengerjakan</option><option value="SELESAI">Selesai Ujian</option><option value="PELANGGARAN">Peringatan / Pelanggaran</option><option value="BELUM_LOGIN">Belum Login</option></select></div>
+      <div class="col-md-2"><label class="form-label small fw-bold">Cari Nama</label><input type="text" id="filter-mon-search" class="form-control" placeholder="Ketik nama..." oninput="renderMonitoringTable()"></div>
+    </div>
+  </div>
+
+  <div class="card card-custom p-4">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle">
+        <thead class="table-success">
+          <tr><th>No</th><th>Nama Peserta</th><th>Kelas</th><th>Mata Pelajaran</th><th>Status</th><th>Progres Soal</th><th>Pelanggaran</th><th>Aktivitas Terakhir</th><th>Aksi</th></tr>
+        </thead>
+        <tbody id="tabel-monitoring-body"><tr><td colspan="9" class="text-center text-secondary py-4">Memuat data monitoring...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- 3. MANAJEMEN UJIAN -->
+<section id="tab-ujian" class="content-section d-none">
+ <h2 class="fw-bold mb-4"><i class="fa-solid fa-file-lines text-success me-2"></i>Manajemen Ujian & Aktivasi Kelas</h2>
+ <div class="card card-custom p-4 mb-4"><form id="form-ujian" onsubmit="simpanDataUjian(event)"><div class="row g-3">
+  <div class="col-md-6"><label class="form-label fw-bold">Nama Ujian</label><input id="ujian-nama" class="form-control" required placeholder="Contoh: Asesmen Sumatif Akhir Semester"></div>
+  <div class="col-md-6"><label class="form-label fw-bold">Mata Pelajaran</label><select id="ujian-mapel" class="form-select select-mapel-options" required></select></div>
+  <div class="col-md-4"><label class="form-label fw-bold">Target Kelas</label><select id="ujian-kelas" class="form-select select-kelas-options" required></select></div>
+  <div class="col-md-4"><label class="form-label fw-bold">Durasi (menit)</label><input id="ujian-durasi" type="number" class="form-control" min="1" value="90" required></div>
+  <div class="col-md-4"><label class="form-label fw-bold">Token</label><input id="ujian-token" class="form-control text-uppercase" required placeholder="TOKEN"></div>
+ </div><button class="btn btn-success mt-3 fw-bold"><i class="fa-solid fa-save me-2"></i>Simpan Ujian</button></form></div>
+ <div class="card card-custom p-4"><h5 class="text-success fw-bold mb-3">Daftar Ujian & Status Aktivasi Kelas</h5><div class="table-responsive"><table class="table table-striped align-middle"><thead class="table-success"><tr><th>Nama Ujian</th><th>Mapel</th><th>Kelas</th><th>Durasi</th><th>Token</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="tabel-ujian-body"><tr><td colspan="7">Memuat...</td></tr></tbody></table></div></div>
+</section>
+
+<!-- 4. INPUT SOAL MANUAL -->
+<section id="tab-inputsoal" class="content-section d-none">
+ <h2 class="fw-bold mb-4"><i class="fa-solid fa-pen-to-square text-success me-2"></i><span id="form-title-label">Input Soal Manual</span></h2>
+ <div class="card card-custom p-4"><form id="form-input-soal" onsubmit="kirimSoalBaru(event)"><input type="hidden" id="edit-row-id"><div class="row g-3 mb-3">
+  <div class="col-md-4"><label class="form-label fw-bold">Kelas</label><select id="soal-kelas" class="form-select" required><option value="">-- Pilih Kelas --</option><option value="7">Kelas 7</option><option value="8">Kelas 8</option><option value="9">Kelas 9</option><option value="SEMUA">Semua Kelas (soal umum)</option></select></div>
+  <div class="col-md-4"><label class="form-label fw-bold">Mata Pelajaran</label><select id="soal-mapel" class="form-select select-mapel-options" required></select></div>
+  <div class="col-md-4"><label class="form-label fw-bold">Tipe Soal</label><select id="soal-tipe" class="form-select" onchange="aturTipeSoal()" required><option value="PG">Pilihan Ganda</option><option value="PG_Komplek">PG Kompleks</option><option value="BS">Benar/Salah</option><option value="Uraian Singkat">Uraian Singkat</option></select></div>
+ </div><div class="mb-3"><label class="form-label fw-bold">Pertanyaan / Kasus / Konten Soal</label><div id="editor-container"></div></div><div id="container-opsi-jawaban" class="mb-3"></div>
+ <div class="mb-3"><label class="form-label fw-bold">Bobot Soal</label><input type="number" id="soal-bobot" class="form-control" style="max-width:150px" value="1" min="1" required></div>
+ <button class="btn btn-success fw-bold me-2"><i class="fa-solid fa-save me-2"></i>Simpan Soal</button><button type="button" class="btn btn-secondary" onclick="resetFormSoal()">Batal</button></form></div>
+</section>
+
+<!-- 5. GENERATOR SOAL AI -->
+<section id="tab-genai" class="content-section d-none">
+ <h2 class="fw-bold mb-2"><i class="fa-solid fa-robot text-success me-2"></i>Generator Soal AI (Gemini + Supabase Edge Function)</h2><p class="text-secondary mb-4">Buat soal otomatis berdasarkan topik atau dokumen pembelajaran.</p>
+ <div class="row g-3 mb-4">
+  <div class="col-lg-6"><div class="card card-custom p-4 h-100"><div class="d-flex align-items-center gap-3 mb-2"><div class="rounded-circle bg-success-subtle text-success p-3"><i class="fa-solid fa-keyboard fa-xl"></i></div><div><h5 class="mb-1 fw-bold">A. Input Manual AI</h5><div class="small text-secondary">Tentukan mapel, topik, jumlah, dan jenis soal.</div></div></div><button class="btn btn-success mt-3" onclick="togglePanel('panel-manual-ai',true)"><i class="fa-solid fa-plus me-2"></i>Input Manual AI</button></div></div>
+  <div class="col-lg-6"><div class="card card-custom p-4 h-100"><div class="d-flex align-items-center gap-3 mb-2"><div class="rounded-circle bg-primary-subtle text-primary p-3"><i class="fa-solid fa-file-arrow-up fa-xl"></i></div><div><h5 class="mb-1 fw-bold">B. Generate dari Dokumen</h5><div class="small text-secondary">Unggah PDF, DOCX, TXT, MD, HTML, atau CSV.</div></div></div><button class="btn btn-outline-primary mt-3" onclick="togglePanel('panel-document-ai',true)"><i class="fa-solid fa-upload me-2"></i>Upload Dokumen</button></div></div>
+ </div>
+ <div id="panel-manual-ai" class="ai-panel mb-4 d-none">
+  <div class="d-flex justify-content-between align-items-center mb-3"><h5 class="fw-bold text-success mb-0">Input Manual AI</h5><button class="btn btn-sm btn-outline-secondary" onclick="togglePanel('panel-manual-ai',false)">Tutup</button></div>
+  <form id="form-ai-manual" onsubmit="generateSoalAI(event)"><div class="row g-3">
+   <div class="col-md-4"><label class="form-label fw-bold">Kelas</label><select id="ai-kelas" class="form-select" required><option value="">Pilih Kelas</option><option value="7">Kelas 7</option><option value="8">Kelas 8</option><option value="9">Kelas 9</option></select></div>
+   <div class="col-md-8"><label class="form-label fw-bold">Mata Pelajaran</label><select id="ai-mapel" class="form-select select-mapel-options" required></select></div>
+   <div class="col-md-8"><label class="form-label fw-bold">Materi / Topik</label><input id="ai-topik" class="form-control" required placeholder="Contoh: Berpikir Komputasional - 4 Pilar"></div>
+   <div class="col-md-4"><label class="form-label fw-bold">Jumlah Soal (1–50)</label><input id="ai-jumlah" type="number" class="form-control" value="10" min="1" max="50" required></div>
+   <div class="col-md-6"><label class="form-label fw-bold">Jenis Soal</label><select id="ai-tipe" class="form-select"><option value="PG">Pilihan Ganda</option><option value="PG_Komplek">Pilihan Ganda Kompleks</option><option value="BS">Benar / Salah</option><option value="Uraian Singkat">Uraian Singkat</option><option value="Campuran">Campuran</option></select></div>
+   <div class="col-md-6"><label class="form-label fw-bold">Tingkat Kesulitan</label><select id="ai-kesulitan" class="form-select"><option>Mudah</option><option>Sedang</option><option>Sulit</option><option selected>Campuran</option><option>HOTS</option></select></div>
+   <div class="col-12"><label class="form-label fw-bold">Instruksi Tambahan</label><textarea id="ai-instruksi" class="form-control" rows="2"></textarea></div>
+  </div><button class="btn btn-success fw-bold mt-3"><i class="fa-solid fa-wand-magic-sparkles me-2"></i>Buat Soal dengan Gemini</button></form>
+ </div>
+ <div id="panel-document-ai" class="ai-panel mb-4 d-none">
+  <div class="d-flex justify-content-between align-items-center mb-3"><h5 class="fw-bold text-primary mb-0">Generate Soal dari Dokumen</h5><button class="btn btn-sm btn-outline-secondary" onclick="togglePanel('panel-document-ai',false)">Tutup</button></div>
+  <form id="form-ai-document" onsubmit="generateSoalDariDokumen(event)"><div class="row g-3">
+   <div class="col-md-4"><label class="form-label fw-bold">Kelas</label><select id="doc-kelas" class="form-select" required><option value="">Pilih Kelas</option><option value="7">Kelas 7</option><option value="8">Kelas 8</option><option value="9">Kelas 9</option></select></div>
+   <div class="col-md-8"><label class="form-label fw-bold">Mata Pelajaran</label><select id="doc-mapel" class="form-select select-mapel-options" required></select></div>
+   <div class="col-md-4"><label class="form-label fw-bold">Jumlah Soal</label><input id="doc-jumlah" type="number" class="form-control" min="1" max="50" value="10" required></div>
+   <div class="col-md-4"><label class="form-label fw-bold">Jenis Soal</label><select id="doc-tipe" class="form-select"><option value="PG">Pilihan Ganda</option><option value="PG_Komplek">PG Kompleks</option><option value="BS">Benar / Salah</option><option value="Uraian Singkat">Uraian Singkat</option><option value="Campuran">Campuran</option></select></div>
+   <div class="col-md-4"><label class="form-label fw-bold">Kesulitan</label><select id="doc-kesulitan" class="form-select"><option>Mudah</option><option>Sedang</option><option>Sulit</option><option selected>Campuran</option><option>HOTS</option></select></div>
+   <div class="col-12"><div id="doc-drop-zone" class="drop-zone" onclick="$('ai-document-file').click()"><i class="fa-solid fa-cloud-arrow-up fa-2x text-primary mb-2"></i><div class="fw-bold">Seret atau klik untuk memilih dokumen (PDF, DOCX, TXT, MD, HTML, CSV)</div><div id="doc-file-name" class="small fw-bold text-success mt-2"></div></div><input id="ai-document-file" type="file" class="d-none" accept=".pdf,.docx,.txt,.md,.html,.htm,.csv" onchange="showSelectedDocument(this.files[0])"></div>
+   <div class="col-12"><label class="form-label fw-bold">Instruksi Tambahan</label><textarea id="doc-instruksi" class="form-control" rows="2"></textarea></div>
+  </div><button class="btn btn-primary fw-bold mt-3"><i class="fa-solid fa-file-circle-check me-2"></i>Baca Dokumen & Buat Soal</button></form>
+ </div>
+ <div id="ai-result-container" class="card card-custom p-4 d-none"><div class="d-flex justify-content-between align-items-center mb-3"><div><h5 class="fw-bold text-success mb-1">Pratinjau Hasil Generator Soal</h5><div id="ai-preview-meta" class="small text-secondary"></div></div><span class="badge text-bg-success" id="ai-preview-count">0 soal</span></div><div id="ai-list-preview"></div><div class="d-flex gap-2 mt-3"><button class="btn btn-success fw-bold" onclick="simpanSoalAI()"><i class="fa-solid fa-save me-2"></i>Simpan ke Bank Soal</button><button class="btn btn-outline-danger" onclick="batalSoalAI()">Batal</button></div></div>
+</section>
+
+<!-- 6. BANK SOAL -->
+<section id="tab-banksoal" class="content-section d-none">
+ <h2 class="fw-bold mb-4"><i class="fa-solid fa-database text-success me-2"></i>Kumpulan Bank Soal</h2>
+ <div class="card card-custom p-3 mb-4"><div class="row g-3"><div class="col-md-4"><label class="form-label fw-bold">Filter Kelas</label><select id="filter-kelas-bank" class="form-select" onchange="filterBankSoalTable()"><option value="">Semua Kelas</option><option value="7">Kelas 7</option><option value="8">Kelas 8</option><option value="9">Kelas 9</option><option value="SEMUA">Soal Umum</option></select></div><div class="col-md-5"><label class="form-label fw-bold">Filter Mata Pelajaran</label><select id="filter-mapel-bank" class="form-select select-mapel-options" onchange="filterBankSoalTable()"><option value="">Semua Mata Pelajaran</option></select></div><div class="col-md-3 d-flex align-items-end"><button class="btn btn-outline-secondary w-100" onclick="resetFilterBankSoal()">Reset Filter</button></div></div></div>
+ <div class="row g-3 mb-4" id="summary-cards-grid"></div>
+ <div id="table-banksoal-wrapper" class="card card-custom p-4 d-none"><h5 id="table-banksoal-title" class="text-success fw-bold mb-3">Daftar Soal</h5><div class="table-responsive"><table class="table table-bordered table-hover align-middle"><thead class="table-dark"><tr><th>Kelas</th><th>Mapel</th><th>Tipe</th><th>Pertanyaan</th><th>Kunci</th><th>Bobot</th><th>Aksi</th></tr></thead><tbody id="tabel-banksoal-body"></tbody></table></div></div>
+</section>
+
+<!-- 7. REKAP NILAI -->
+<section id="tab-rekap" class="content-section d-none">
+ <div class="d-flex justify-content-between align-items-center mb-4"><h2 class="fw-bold mb-0"><i class="fa-solid fa-chart-column text-success me-2"></i>Rekap Nilai Siswa</h2><button class="btn btn-success btn-sm no-print" onclick="loadRekapNilaiData()"><i class="fa-solid fa-rotate me-1"></i>Muat Ulang</button></div>
+ <div class="card card-custom p-3 mb-4 no-print"><div class="row g-3 align-items-end"><div class="col-md-4"><label class="form-label fw-bold">Filter Kelas</label><select id="filter-kelas-rekap" class="form-select select-kelas-options" onchange="filterRekapNilai()"><option value="">Semua Kelas</option></select></div><div class="col-md-5"><label class="form-label fw-bold">Filter Mata Pelajaran</label><select id="filter-mapel-rekap" class="form-select select-mapel-options" onchange="filterRekapNilai()"></select></div><div class="col-md-3"><button id="btn-cetak-rekap" class="btn btn-primary w-100 d-none" onclick="window.print()"><i class="fa-solid fa-print me-2"></i>Cetak / PDF</button></div></div></div>
+ <div class="row g-3 mb-4 no-print" id="summary-rekap-cards-grid"></div><div id="printable-area-wrapper" class="card card-custom p-4 d-none"><div id="printable-area"><div class="text-center mb-4"><h4 class="fw-bold">REKAP NILAI HASIL ASESMEN SISWA</h4><h5 class="text-success js-kop-judul">SMP AL FALAH KARANGHARJO SILO JEMBER</h5></div><div class="table-responsive"><table class="table table-bordered align-middle"><thead class="table-success"><tr><th>No</th><th>Tanggal</th><th>Nama Siswa</th><th>Kelas</th><th>Mata Pelajaran</th><th>Nilai</th><th>Rank</th></tr></thead><tbody id="tabel-rekap-body"></tbody></table></div></div></div>
+</section>
+
+<!-- 8. MENU CETAK ADMINISTRASI -->
+<section id="tab-cetak" class="content-section d-none">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4 no-print">
+    <div>
+      <h2 class="fw-bold mb-1"><i class="fa-solid fa-print text-success me-2"></i>Cetak Administrasi Ujian</h2>
+      <p class="text-secondary small mb-0">Cetak Kartu Peserta Ujian, Daftar Hadir Peserta, dan Berita Acara Pelaksanaan Ujian.</p>
+    </div>
+    <button class="btn btn-primary fw-bold" onclick="cetakDokumenAdmin()"><i class="fa-solid fa-print me-2"></i>Cetak / Simpan PDF</button>
+  </div>
+
+  <div class="card card-custom p-4 mb-4 no-print">
+    <div class="row g-3">
+      <div class="col-md-3"><label class="form-label small fw-bold">Jenis Dokumen</label><select id="cetak-jenis" class="form-select fw-semibold" onchange="toggleFormCetakFields(); generatePreviewCetak()"><option value="kartu">1. Kartu Peserta Ujian</option><option value="hadir">2. Daftar Hadir Peserta</option><option value="berita">3. Berita Acara Pelaksanaan</option></select></div>
+      <div class="col-md-3"><label class="form-label small fw-bold">Pilih Kelas / Rombel</label><select id="cetak-kelas" class="form-select select-kelas-options" onchange="generatePreviewCetak()"><option value="">-- Semua Kelas --</option></select></div>
+      <div class="col-md-3" id="wrap-cetak-mapel"><label class="form-label small fw-bold">Mata Pelajaran</label><select id="cetak-mapel" class="form-select select-mapel-options" onchange="generatePreviewCetak()"></select></div>
+      <div class="col-md-3" id="wrap-cetak-tanggal"><label class="form-label small fw-bold">Tanggal Pelaksanaan</label><input type="date" id="cetak-tanggal" class="form-control" onchange="generatePreviewCetak()"></div>
+    </div>
+    <div class="row g-3 mt-1" id="wrap-cetak-pengawas">
+      <div class="col-md-3"><label class="form-label small fw-bold">Waktu Ujian (Jam)</label><input type="text" id="cetak-jam" class="form-control" value="07.30 - 09.00 WIB" oninput="generatePreviewCetak()"></div>
+      <div class="col-md-3"><label class="form-label small fw-bold">Ruang Ujian</label><input type="text" id="cetak-ruang" class="form-control" value="Ruang 01" oninput="generatePreviewCetak()"></div>
+      <div class="col-md-3"><label class="form-label small fw-bold">Nama Pengawas 1</label><input type="text" id="cetak-pengawas1" class="form-control" placeholder="Nama Pengawas Ruang" oninput="generatePreviewCetak()"></div>
+      <div class="col-md-3"><label class="form-label small fw-bold">NIP / NUPTK Pengawas 1</label><input type="text" id="cetak-nip1" class="form-control" placeholder="-" oninput="generatePreviewCetak()"></div>
+      <div class="col-12" id="wrap-cetak-catatan"><label class="form-label small fw-bold">Catatan Kejadian Selama Ujian</label><input type="text" id="cetak-catatan" class="form-control" value="Pelaksanaan ujian berjalan dengan tertib, lancar, dan aman tanpa kendala teknis." oninput="generatePreviewCetak()"></div>
+    </div>
+  </div>
+  <div id="print-admin-output" class="print-sheet-preview"></div>
+</section>
+
+<!-- 9. MASTER DATA SEKOLAH -->
+<section id="tab-masterdata" class="content-section d-none">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div><h2 class="fw-bold mb-1"><i class="fa-solid fa-folder-tree text-success me-2"></i>Master Data Sekolah</h2><p class="text-secondary small mb-0">Kelola data referensi Mata Pelajaran, Guru, Siswa, dan Kelas di database Supabase.</p></div>
+    <button class="btn btn-success btn-sm fw-semibold" onclick="loadMasterDataAll()"><i class="fa-solid fa-rotate me-1"></i>Sinkronkan Semua Data</button>
+  </div>
+
+  <ul class="nav nav-pills mb-4 gap-2 bg-white p-2 rounded-3 shadow-sm">
+    <li class="nav-item"><button class="nav-link active fw-semibold" data-bs-toggle="pill" data-bs-target="#sub-siswa"><i class="fa-solid fa-user-graduate me-1"></i>Data Siswa</button></li>
+    <li class="nav-item"><button class="nav-link fw-semibold" data-bs-toggle="pill" data-bs-target="#sub-guru"><i class="fa-solid fa-chalkboard-user me-1"></i>Data Guru</button></li>
+    <li class="nav-item"><button class="nav-link fw-semibold" data-bs-toggle="pill" data-bs-target="#sub-mapel"><i class="fa-solid fa-book me-1"></i>Mata Pelajaran</button></li>
+    <li class="nav-item"><button class="nav-link fw-semibold" data-bs-toggle="pill" data-bs-target="#sub-kelas"><i class="fa-solid fa-door-open me-1"></i>Data Kelas</button></li>
+  </ul>
+
+  <div class="tab-content">
+    <div class="tab-pane fade show active" id="sub-siswa">
+      <div class="card card-custom p-4 mb-4">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+          <h6 class="fw-bold text-success mb-0" id="form-siswa-title">Tambah / Edit Data Siswa</h6>
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-outline-primary btn-sm" onclick="downloadTemplateSiswaCSV()"><i class="fa-solid fa-download me-1"></i>Template CSV Siswa</button>
+            <label class="btn btn-primary btn-sm mb-0"><i class="fa-solid fa-file-import me-1"></i>Import CSV Siswa<input type="file" accept=".csv" class="d-none" onchange="importSiswaCSV(this.files[0])"></label>
+          </div>
+        </div>
+        <form id="form-master-siswa" onsubmit="submitMasterSiswa(event)">
+          <input type="hidden" id="ms-siswa-id">
+          <div class="row g-2">
+            <div class="col-md-2"><label class="form-label small fw-bold">NISN</label><input id="ms-siswa-nisn" class="form-control form-control-sm"></div>
+            <div class="col-md-2"><label class="form-label small fw-bold">No. Peserta</label><input id="ms-siswa-nopes" class="form-control form-control-sm" placeholder="Auto"></div>
+            <div class="col-md-3"><label class="form-label small fw-bold">Nama Lengkap *</label><input id="ms-siswa-nama" class="form-control form-control-sm" required></div>
+            <div class="col-md-2"><label class="form-label small fw-bold">Kelas *</label><select id="ms-siswa-kelas" class="form-select form-select-sm select-kelas-options" required></select></div>
+            <div class="col-md-1"><label class="form-label small fw-bold">Ruang</label><input id="ms-siswa-ruang" class="form-control form-control-sm" value="Ruang 01"></div>
+            <div class="col-md-1"><label class="form-label small fw-bold">User</label><input id="ms-siswa-user" class="form-control form-control-sm" placeholder="Auto"></div>
+            <div class="col-md-1"><label class="form-label small fw-bold">Pass</label><input id="ms-siswa-pass" class="form-control form-control-sm" placeholder="Auto"></div>
+          </div>
+          <div class="mt-3 d-flex gap-2"><button class="btn btn-success btn-sm fw-bold px-3"><i class="fa-solid fa-save me-1"></i>Simpan Siswa</button><button type="button" class="btn btn-outline-secondary btn-sm" onclick="resetFormMasterSiswa()">Reset</button></div>
+        </form>
+      </div>
+      <div class="card card-custom p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3"><h6 class="fw-bold mb-0">Daftar Peserta Didik (<span id="count-master-siswa">0</span>)</h6><div class="d-flex gap-2"><select id="filter-ms-siswa-kelas" class="form-select form-select-sm select-kelas-options" style="width:150px" onchange="renderTabelMasterSiswa()"><option value="">Semua Kelas</option></select><input type="text" id="search-ms-siswa" class="form-control form-control-sm" style="width:200px" placeholder="Cari nama..." oninput="renderTabelMasterSiswa()"></div></div>
+        <div class="table-responsive"><table class="table table-bordered table-hover align-middle small"><thead class="table-success"><tr><th>No</th><th>No. Peserta</th><th>NISN</th><th>Nama Lengkap</th><th>Kelas</th><th>Ruang</th><th>Username</th><th>Password</th><th>Aksi</th></tr></thead><tbody id="tbody-master-siswa"></tbody></table></div>
+      </div>
+    </div>
+
+    <div class="tab-pane fade" id="sub-guru">
+      <div class="card card-custom p-4 mb-4">
+        <h6 class="fw-bold text-success mb-3">Tambah / Edit Data Guru</h6>
+        <form id="form-master-guru" onsubmit="submitMasterGuru(event)"><input type="hidden" id="ms-guru-id"><div class="row g-2"><div class="col-md-2"><label class="form-label small fw-bold">NIP</label><input id="ms-guru-nip" class="form-control form-control-sm"></div><div class="col-md-3"><label class="form-label small fw-bold">Nama Guru *</label><input id="ms-guru-nama" class="form-control form-control-sm" required></div><div class="col-md-3"><label class="form-label small fw-bold">Mapel</label><select id="ms-guru-mapel" class="form-select form-select-sm select-mapel-options"></select></div><div class="col-md-2"><label class="form-label small fw-bold">Jabatan</label><input id="ms-guru-jabatan" class="form-control form-control-sm" value="Guru Mapel"></div><div class="col-md-2"><label class="form-label small fw-bold">No. HP</label><input id="ms-guru-hp" class="form-control form-control-sm"></div></div><div class="mt-3 d-flex gap-2"><button class="btn btn-success btn-sm fw-bold px-3">Simpan Guru</button><button type="button" class="btn btn-outline-secondary btn-sm" onclick="resetFormMasterGuru()">Reset</button></div></form>
+      </div>
+      <div class="card card-custom p-4"><div class="table-responsive"><table class="table table-bordered table-hover align-middle small"><thead class="table-success"><tr><th>No</th><th>NIP</th><th>Nama Guru</th><th>Mapel</th><th>Jabatan</th><th>No. HP</th><th>Aksi</th></tr></thead><tbody id="tbody-master-guru"></tbody></table></div></div>
+    </div>
+
+    <div class="tab-pane fade" id="sub-mapel">
+      <div class="card card-custom p-4 mb-4">
+        <h6 class="fw-bold text-success mb-3">Tambah / Edit Mata Pelajaran</h6>
+        <form id="form-master-mapel" onsubmit="submitMasterMapel(event)"><input type="hidden" id="ms-mapel-id"><div class="row g-2"><div class="col-md-2"><label class="form-label small fw-bold">Kode</label><input id="ms-mapel-kode" class="form-control form-control-sm text-uppercase"></div><div class="col-md-5"><label class="form-label small fw-bold">Nama Mapel *</label><input id="ms-mapel-nama" class="form-control form-control-sm" required></div><div class="col-md-3"><label class="form-label small fw-bold">Kelompok</label><select id="ms-mapel-kelompok" class="form-select form-select-sm"><option value="Wajib">Wajib</option><option value="Muatan Lokal">Muatan Lokal</option><option value="Pilihan">Pilihan</option></select></div><div class="col-md-2"><label class="form-label small fw-bold">KKM</label><input type="number" id="ms-mapel-kkm" class="form-control form-control-sm" value="75"></div></div><div class="mt-3 d-flex gap-2"><button class="btn btn-success btn-sm fw-bold px-3">Simpan Mapel</button><button type="button" class="btn btn-outline-secondary btn-sm" onclick="resetFormMasterMapel()">Reset</button></div></form>
+      </div>
+      <div class="card card-custom p-4"><div class="table-responsive"><table class="table table-bordered table-hover align-middle small"><thead class="table-success"><tr><th>No</th><th>Kode</th><th>Nama Mapel</th><th>Kelompok</th><th>KKM</th><th>Aksi</th></tr></thead><tbody id="tbody-master-mapel"></tbody></table></div></div>
+    </div>
+
+    <div class="tab-pane fade" id="sub-kelas">
+      <div class="card card-custom p-4 mb-4">
+        <h6 class="fw-bold text-success mb-3">Tambah / Edit Data Kelas</h6>
+        <form id="form-master-kelas" onsubmit="submitMasterKelas(event)"><input type="hidden" id="ms-kelas-id"><div class="row g-2"><div class="col-md-3"><label class="form-label small fw-bold">Nama Kelas *</label><input id="ms-kelas-nama" class="form-control form-control-sm text-uppercase" required></div><div class="col-md-2"><label class="form-label small fw-bold">Tingkat</label><select id="ms-kelas-tingkat" class="form-select form-select-sm"><option value="7">Kelas 7</option><option value="8">Kelas 8</option><option value="9">Kelas 9</option></select></div><div class="col-md-4"><label class="form-label small fw-bold">Wali Kelas</label><input id="ms-kelas-wali" class="form-control form-control-sm"></div><div class="col-md-3"><label class="form-label small fw-bold">Ruang Default</label><input id="ms-kelas-ruang" class="form-control form-control-sm" value="Ruang 01"></div></div><div class="mt-3 d-flex gap-2"><button class="btn btn-success btn-sm fw-bold px-3">Simpan Kelas</button><button type="button" class="btn btn-outline-secondary btn-sm" onclick="resetFormMasterKelas()">Reset</button></div></form>
+      </div>
+      <div class="card card-custom p-4"><div class="table-responsive"><table class="table table-bordered table-hover align-middle small"><thead class="table-success"><tr><th>No</th><th>Nama Kelas</th><th>Tingkat</th><th>Wali Kelas</th><th>Ruang Default</th><th>Aksi</th></tr></thead><tbody id="tbody-master-kelas"></tbody></table></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 10. PENGATURAN SEKOLAH -->
+<section id="tab-pengaturan" class="content-section d-none">
+  <div class="mb-4"><h2 class="fw-bold mb-1"><i class="fa-solid fa-gear text-success me-2"></i>Pengaturan Sekolah & Kop Surat</h2><p class="text-secondary small mb-0">Atur logo sekolah, kop surat resmi, dan identitas pelaksanaan asesmen.</p></div>
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <div class="card card-custom p-4">
+        <form id="form-pengaturan" onsubmit="submitPengaturanSekolah(event)">
+          <h6 class="fw-bold text-success border-bottom pb-2 mb-3">1. Identitas & Kop Surat Sekolah</h6>
+          <div class="row g-3 mb-3">
+            <div class="col-md-6"><label class="form-label small fw-bold">Nama Yayasan</label><input id="set-yayasan" class="form-control"></div>
+            <div class="col-md-6"><label class="form-label small fw-bold">Nama Sekolah *</label><input id="set-sekolah" class="form-control" required></div>
+            <div class="col-md-6"><label class="form-label small fw-bold">Sub Judul / Kecamatan</label><input id="set-subjudul" class="form-control"></div>
+            <div class="col-md-6"><label class="form-label small fw-bold">Kota / Kabupaten Surat</label><input id="set-kota" class="form-control"></div>
+            <div class="col-12"><label class="form-label small fw-bold">Alamat Lengkap Sekolah</label><input id="set-alamat" class="form-control"></div>
+            <div class="col-12"><label class="form-label small fw-bold">Kontak / Email / Website</label><input id="set-kontak" class="form-control"></div>
+          </div>
+          <h6 class="fw-bold text-success border-bottom pb-2 mb-3 mt-4">2. Kegiatan Ujian & Penandatangan</h6>
+          <div class="row g-3 mb-3">
+            <div class="col-md-8"><label class="form-label small fw-bold">Nama Kegiatan Ujian</label><input id="set-kegiatan" class="form-control"></div>
+            <div class="col-md-4"><label class="form-label small fw-bold">Tahun Ajaran</label><input id="set-ta" class="form-control"></div>
+            <div class="col-md-7"><label class="form-label small fw-bold">Nama Kepala Sekolah</label><input id="set-kepsek" class="form-control"></div>
+            <div class="col-md-5"><label class="form-label small fw-bold">NIP / NUPTK Kepala Sekolah</label><input id="set-nip-kepsek" class="form-control"></div>
+          </div>
+          <h6 class="fw-bold text-success border-bottom pb-2 mb-3 mt-4">3. Input Logo Sekolah</h6>
+          <div class="row g-3 align-items-center mb-4">
+            <div class="col-md-8"><label class="form-label small fw-bold">Unggah File Logo atau URL Logo</label><input type="file" class="form-control form-control-sm mb-2" accept="image/*" onchange="handleUploadLogoSetting(this.files[0])"><input type="text" id="set-logo-url" class="form-control form-control-sm" oninput="updateKopLivePreview()"></div>
+            <div class="col-md-4 text-center"><img id="preview-logo-setting" src="https://lh3.googleusercontent.com/d/1Gd7DfEXhBhu0m2TOKgHr8xt-qAOCxYkA" style="width:86px;height:86px;object-fit:contain;border:1px solid #dee2e6;border-radius:12px;padding:6px;background:#fff"></div>
+          </div>
+          <button class="btn btn-success fw-bold px-4"><i class="fa-solid fa-save me-2"></i>Simpan Semua Pengaturan</button>
+        </form>
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="card card-custom p-4 sticky-top" style="top:20px">
+        <h6 class="fw-bold text-success mb-3"><i class="fa-solid fa-eye me-2"></i>Pratinjau Kop Sekolah (Cetak)</h6>
+        <div id="live-kop-preview" class="border rounded p-3 bg-white"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+
+<script>
+'use strict';
+let quill=null, globalRekapData=[], globalBankSoalData=[], generatedSoalListTemp=[], selectedDocFile=null;
+let globalMonitoringData={monitoring:[],siswaTerdaftar:[]}, monitoringInterval=null;
+let masterMapelList=[], masterGuruList=[], masterSiswaList=[], masterKelasList=[];
+let schoolSettings={
+  namaYayasan:'YAYASAN PENDIDIKAN ISLAM AL FALAH', namaSekolah:'SMP AL FALAH',
+  subJudulSekolah:'KARANGHARJO - SILO - JEMBER', alamatSekolah:'Jl. Raya Karangharjo, Kec. Silo, Kab. Jember, Jawa Timur',
+  kontakSekolah:'Telp. (0331) 000000 | Email: smpalafalah.silo@gmail.com',
+  namaKegiatan:'ASESMEN SUMATIF AKHIR SEMESTER (ASAS) - GANJIL', tahunAjaran:'2026/2027',
+  kotaSurat:'Jember', kepalaSekolah:'Kepala SMP Al Falah', nipKepalaSekolah:'-',
+  logoUrl:'https://lh3.googleusercontent.com/d/1Gd7DfEXhBhu0m2TOKgHr8xt-qAOCxYkA'
+};
+const optionImagesData={a:'',b:'',c:'',d:''};
+const $=id=>document.getElementById(id);
+function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+document.addEventListener('DOMContentLoaded',function(){
+  const USER_VALID='OPSSMPA', PASS_VALID='OPSSMPA1937';
+  const loginSection=$('login-section'), formLogin=$('form-login'), loginError=$('login-error');
+  const inputUser=$('login-user'), inputPass=$('login-pass'), btnToggle=$('btn-toggle-pass'), iconEye=$('icon-eye');
+  if(sessionStorage.getItem('admin_logged_in')==='true')loginSection.classList.add('sembunyi');
+  btnToggle?.addEventListener('click',()=>{
+    const isPass=inputPass.type==='password';inputPass.type=isPass?'text':'password';
+    iconEye.classList.toggle('fa-eye',!isPass);iconEye.classList.toggle('fa-eye-slash',isPass);
+  });
+  formLogin?.addEventListener('submit',e=>{
+    e.preventDefault();
+    if(inputUser.value.trim()===USER_VALID && inputPass.value.trim()===PASS_VALID){
+      sessionStorage.setItem('admin_logged_in','true');loginError.style.display='none';loginSection.classList.add('sembunyi');
+      showToast('Selamat datang di Portal Admin!','success');
+    }else{loginError.style.display='block';inputPass.value='';inputPass.focus();}
+  });
+});
+
+function logoutAdmin(){
+  sessionStorage.removeItem('admin_logged_in');
+  if(monitoringInterval)clearInterval(monitoringInterval);
+  $('form-login')?.reset();$('login-section')?.classList.remove('sembunyi');
+}
+
+function showToast(message,type='info',duration=3500){
+  const container=$('app-toast-container');if(!container)return;
+  const iconMap={success:'fa-circle-check text-success',error:'fa-circle-xmark text-danger',warning:'fa-triangle-exclamation text-warning',info:'fa-circle-info text-primary'};
+  const toast=document.createElement('div');toast.className=`app-toast toast-${type}`;
+  toast.innerHTML=`<i class="fa-solid ${iconMap[type]||iconMap.info} mt-1"></i><div class="flex-grow-1">${escapeHtml(message)}</div><button type="button" class="app-toast-close">&times;</button>`;
+  const close=()=>{toast.classList.remove('show');setTimeout(()=>toast.remove(),220);};
+  toast.querySelector('.app-toast-close')?.addEventListener('click',close);
+  container.appendChild(toast);requestAnimationFrame(()=>toast.classList.add('show'));
+  if(duration>0)setTimeout(close,duration);
+}
+
+function showConfirmModal(message,options={}){
+  return new Promise(resolve=>{
+    const backdrop=$('app-confirm-backdrop'), okBtn=$('app-confirm-ok'), cancelBtn=$('app-confirm-cancel');
+    $('app-confirm-title').textContent=options.title||'Konfirmasi Tindakan';
+    $('app-confirm-message').textContent=message;
+    okBtn.textContent=options.okText||'Ya, Lanjutkan';
+    okBtn.className=`btn btn-sm ${options.danger?'btn-danger':'btn-success'} fw-semibold px-3`;
+    const cleanup=res=>{backdrop.classList.remove('show');okBtn.onclick=null;cancelBtn.onclick=null;resolve(res);};
+    okBtn.onclick=()=>cleanup(true);cancelBtn.onclick=()=>cleanup(false);backdrop.classList.add('show');
+  });
+}
+
+function showLoading(msg){$('loading-text').textContent=msg||'Memproses...';$('loading-overlay').style.display='flex';}
+function hideLoading(){$('loading-overlay').style.display='none';}
+
+function switchTab(tabId,el){
+  document.querySelectorAll('.content-section').forEach(x=>x.classList.add('d-none'));
+  $(tabId)?.classList.remove('d-none');
+  document.querySelectorAll('.sidebar .menu-wrap a').forEach(x=>x.classList.remove('active'));
+  el?.classList.add('active');
+  if(tabId==='tab-dashboard')loadAdminDashboard();
+  if(tabId==='tab-monitoring')loadMonitoringData();
+  if(tabId==='tab-ujian')loadTabelUjian();
+  if(tabId==='tab-banksoal')loadBankSoalList();
+  if(tabId==='tab-rekap')loadRekapNilaiData();
+  if(tabId==='tab-cetak'){if(!$('cetak-tanggal').value)$('cetak-tanggal').valueAsDate=new Date();generatePreviewCetak();}
+  if(tabId==='tab-masterdata')loadMasterDataAll();
+  if(tabId==='tab-pengaturan')fillPengaturanForm();
+}
+function togglePanel(id,show){$(id).classList.toggle('d-none',!show);if(show)$(id).scrollIntoView({behavior:'smooth'});}
+
+function populateMapelAndKelasDropdowns(){
+  const mapels=masterMapelList.map(m=>m.nama);
+  const kelases=masterKelasList.map(k=>k.nama);
+  document.querySelectorAll('.select-mapel-options').forEach(sel=>{
+    const cur=sel.value, isFilter=sel.id.startsWith('filter-');
+    sel.innerHTML=(isFilter?'<option value="">Semua Mata Pelajaran</option>':'<option value="">-- Pilih Mata Pelajaran --</option>')+mapels.map(m=>`<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
+    if(mapels.includes(cur))sel.value=cur;
+  });
+  document.querySelectorAll('.select-kelas-options').forEach(sel=>{
+    const cur=sel.value, isFilter=sel.id.startsWith('filter-')||sel.id==='cetak-kelas';
+    sel.innerHTML=(isFilter?'<option value="">Semua Kelas</option>':'<option value="">-- Pilih Kelas --</option>')+kelases.map(k=>`<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join('');
+    if(kelases.includes(cur))sel.value=cur;
+  });
+}
+
+document.addEventListener('DOMContentLoaded',()=>{
+  if($('editor-container'))quill=new Quill('#editor-container',{theme:'snow',modules:{toolbar:[['bold','italic','underline'],[{list:'ordered'},{list:'bullet'}],['image'],['clean']]}});
+  aturTipeSoal();setupDropZone();
+  if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  loadMasterDataAll(true);loadAdminDashboard();
+  monitoringInterval=setInterval(()=>{
+    const monTab=$('tab-monitoring');
+    if(monTab && !monTab.classList.contains('d-none') && $('auto-refresh-monitoring')?.checked)loadMonitoringData(true);
+  },10000);
+});
+
+// 1. DASHBOARD
+async function loadAdminDashboard(){
+  const now=new Date(), hour=now.getHours();
+  const greet=hour<11?'Selamat Pagi':hour<15?'Selamat Siang':hour<18?'Selamat Sore':'Selamat Malam';
+  $('dashboard-greeting').textContent=greet+', Admin!';
+  $('dashboard-date').textContent=new Intl.DateTimeFormat('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(now);
+
+  try {
+    const [uRes, sRes, rRes, mRes] = await Promise.all([
+      sbClient.from('ujian').select('*'),
+      sbClient.from('bank_soal').select('id, mapel'),
+      sbClient.from('rekap_nilai').select('nilai'),
+      sbClient.from('monitoring_siswa').select('status')
+    ]);
+    const uList=uRes.data||[], sList=sRes.data||[], rList=rRes.data||[], mList=mRes.data||[];
+    $('dash-total-ujian').textContent=uList.length;
+    $('dash-ujian-aktif').textContent=uList.filter(x=>x.status==='AKTIF').length;
+    $('dash-total-soal').textContent=sList.length;
+    $('dash-total-mapel').textContent=new Set(sList.map(x=>x.mapel)).size;
+    $('dash-total-nilai').textContent=rList.length;
+    $('dash-rata-rata').textContent=rList.length?(rList.reduce((a,b)=>a+(Number(b.nilai)||0),0)/rList.length).toFixed(1):'0';
+    $('dash-siswa-online').textContent=mList.filter(x=>x.status==='MENGERJAKAN').length;
+    $('dash-siswa-selesai').textContent=mList.filter(x=>x.status==='SELESAI').length;
+    $('dashboard-last-update').textContent='Diperbarui: '+new Date().toLocaleTimeString('id-ID');
+    $('dashboard-load-status').textContent='Terhubung dengan database Supabase secara real-time.';
+  } catch (err) {
+    $('dashboard-load-status').textContent='Gagal terhubung ke Supabase: '+(err.message||err);
+  }
+}
+
+// 2. MONITORING
+async function loadMonitoringData(silent=false){
+  if(!silent)showLoading('Memuat status siswa live...');
+  try {
+    const [{ data: monRows }, { data: siswaRows }] = await Promise.all([
+      sbClient.from('monitoring_siswa').select('*').order('updated_at', { ascending: false }),
+      sbClient.from('data_siswa').select('*').order('kelas', { ascending: true })
+    ]);
+    if(!silent)hideLoading();
+    globalMonitoringData = {
+      monitoring: (monRows||[]).map(r=>({
+        id: r.id, nama: r.nama, kelas: r.kelas, mapel: r.mapel,
+        status: r.status, progres: r.progres, pelanggaran: r.pelanggaran,
+        lastHeartbeat: r.last_heartbeat
+      })),
+      siswaTerdaftar: siswaRows || []
+    };
+    renderMonitoringTable();
+  } catch (err) {
+    if(!silent)hideLoading();
+    showToast('Gagal memuat monitoring: '+(err.message||err),'error');
+  }
+}
+
+function renderMonitoringTable(){
+  const kelasF=$('filter-mon-kelas')?.value||'', mapelF=$('filter-mon-mapel')?.value||'', statusF=$('filter-mon-status')?.value||'', searchF=($('filter-mon-search')?.value||'').trim().toLowerCase();
+  const activeList=(globalMonitoringData.monitoring||[]).map(m=>({...m}));
+  const registeredList=globalMonitoringData.siswaTerdaftar||[];
+  const combined=[...activeList];
+
+  registeredList.forEach(s=>{
+    if(kelasF && s.kelas!==kelasF)return;
+    const alreadyLogged=activeList.some(m=>m.nama.trim().toLowerCase()===s.nama.trim().toLowerCase() && m.kelas.trim().toLowerCase()===s.kelas.trim().toLowerCase() && (!mapelF || m.mapel===mapelF));
+    if(!alreadyLogged)combined.push({id:0,nama:s.nama,kelas:s.kelas,mapel:mapelF||'-',status:'BELUM_LOGIN',progres:'0/0',pelanggaran:0,lastHeartbeat:'Belum masuk'});
+  });
+
+  $('mon-count-mengerjakan').textContent=combined.filter(x=>x.status==='MENGERJAKAN').length;
+  $('mon-count-selesai').textContent=combined.filter(x=>x.status==='SELESAI').length;
+  $('mon-count-pelanggaran').textContent=combined.filter(x=>Number(x.pelanggaran)>0||x.status==='PELANGGARAN').length;
+  $('mon-count-belum').textContent=combined.filter(x=>x.status==='BELUM_LOGIN').length;
+
+  const filtered=combined.filter(x=>{
+    if(kelasF && x.kelas!==kelasF)return false;
+    if(mapelF && x.mapel!=='-' && x.mapel!==mapelF)return false;
+    if(statusF){
+      if(statusF==='PELANGGARAN' && !(Number(x.pelanggaran)>0||x.status==='PELANGGARAN'))return false;
+      else if(statusF!=='PELANGGARAN' && x.status!==statusF)return false;
+    }
+    if(searchF && !x.nama.toLowerCase().includes(searchF))return false;
+    return true;
+  });
+
+  const tbody=$('tabel-monitoring-body');
+  if(!filtered.length){tbody.innerHTML='<tr><td colspan="9" class="text-center text-secondary py-4">Tidak ada data siswa yang sesuai filter.</td></tr>';return;}
+
+  tbody.innerHTML=filtered.map((x,i)=>{
+    let badgeHtml='';
+    if(x.status==='MENGERJAKAN')badgeHtml='<span class="badge bg-success-subtle text-success border border-success badge-pulse"><span class="pulse-dot"></span>Sedang Mengerjakan</span>';
+    else if(x.status==='SELESAI')badgeHtml='<span class="badge text-bg-primary"><i class="fa-solid fa-circle-check me-1"></i>Selesai Ujian</span>';
+    else if(x.status==='PELANGGARAN')badgeHtml='<span class="badge text-bg-danger"><i class="fa-solid fa-triangle-exclamation me-1"></i>Keluar Fullscreen</span>';
+    else badgeHtml='<span class="badge text-bg-secondary">Belum Login</span>';
+
+    const pelBadge=Number(x.pelanggaran)>0?`<span class="badge text-bg-danger">${x.pelanggaran}x</span>`:'<span class="text-muted">0</span>';
+    const actionBtn=x.status!=='BELUM_LOGIN'?`<button class="btn btn-sm btn-outline-danger" onclick="resetSesiSiswa(${x.id},'${escapeHtml(x.nama)}','${escapeHtml(x.kelas)}','${escapeHtml(x.mapel)}')"><i class="fa-solid fa-rotate-left me-1"></i>Reset</button>`:'<span class="small text-muted">-</span>';
+    return `<tr><td>${i+1}</td><td class="fw-semibold">${escapeHtml(x.nama)}</td><td><span class="badge text-bg-light border text-dark">${escapeHtml(x.kelas)}</span></td><td>${escapeHtml(x.mapel)}</td><td>${badgeHtml}</td><td><span class="fw-semibold">${escapeHtml(x.progres)}</span></td><td class="text-center">${pelBadge}</td><td class="small text-secondary">${escapeHtml(x.lastHeartbeat)}</td><td>${actionBtn}</td></tr>`;
+  }).join('');
+}
+
+async function resetSesiSiswa(id,nama,kelas,mapel){
+  const ok=await showConfirmModal(`Reset sesi ujian untuk "${nama}" (${kelas} - ${mapel})? Siswa akan dapat login ulang.`,{title:'Reset Sesi Peserta',okText:'Ya, Reset Sesi',danger:true});
+  if(!ok)return;
+  showLoading('Mereset sesi siswa...');
+  try {
+    if(id) await sbClient.from('monitoring_siswa').delete().eq('id', id);
+    await sbClient.from('rekap_nilai').delete().ilike('nama', nama).ilike('kelas', kelas).ilike('mapel', mapel);
+    hideLoading();showToast('Sesi siswa berhasil direset.','success');loadMonitoringData();
+  } catch (err) {hideLoading();showToast(err.message||err,'error');}
+}
+
+// 3. MANAJEMEN UJIAN
+async function loadTabelUjian(){
+  const body=$('tabel-ujian-body');if(!body)return;
+  const { data } = await sbClient.from('ujian').select('*').order('id', { ascending: false });
+  if(!data?.length){body.innerHTML='<tr><td colspan="7" class="text-center text-secondary">Belum ada jadwal ujian.</td></tr>';return;}
+  body.innerHTML=data.map(x=>`<tr><td>${escapeHtml(x.nama)}</td><td>${escapeHtml(x.mapel)}</td><td><span class="badge text-bg-primary">${escapeHtml(x.kelas)}</span></td><td>${x.durasi} menit</td><td><code>${escapeHtml(x.token)}</code></td><td><span class="badge ${x.status==='AKTIF'?'text-bg-success':'text-bg-secondary'}">${escapeHtml(x.status)}</span></td><td class="text-nowrap"><button class="btn btn-sm ${x.status==='AKTIF'?'btn-warning':'btn-success'} me-1" onclick="toggleStatus(${x.id},'${x.status}')">${x.status==='AKTIF'?'Nonaktifkan':'Aktifkan'}</button><button class="btn btn-sm btn-outline-danger" onclick="hapusUjianItem(${x.id})"><i class="fa-solid fa-trash"></i></button></td></tr>`).join('');
+}
+
+async function simpanDataUjian(e){
+  e.preventDefault();showLoading('Menyimpan ujian...');
+  try {
+    const { error } = await sbClient.from('ujian').insert({
+      nama:$('ujian-nama').value.trim(), mapel:$('ujian-mapel').value,
+      kelas:$('ujian-kelas').value.toUpperCase(), durasi:Number($('ujian-durasi').value)||90,
+      token:$('ujian-token').value.trim().toUpperCase(), status:'AKTIF'
+    });
+    if(error)throw error;
+    hideLoading();$('form-ujian').reset();$('ujian-durasi').value=90;loadTabelUjian();showToast('Ujian berhasil disimpan.','success');
+  } catch(err){hideLoading();showToast(err.message||err,'error');}
+}
+async function toggleStatus(id,cur){showLoading('Mengubah status...');await sbClient.from('ujian').update({status:cur==='AKTIF'?'NONAKTIF':'AKTIF'}).eq('id',id);hideLoading();loadTabelUjian();}
+async function hapusUjianItem(id){if(!await showConfirmModal('Hapus jadwal ujian ini?',{danger:true}))return;showLoading('Menghapus...');await sbClient.from('ujian').delete().eq('id',id);hideLoading();loadTabelUjian();}
+
+// 4. INPUT SOAL & BANK SOAL
+function isSafeImageSrc(src){const s=String(src||'').trim();if(!s)return false;if(/^data:image\/(png|jpe?g|gif|webp|bmp);base64,[a-zA-Z0-9+/=]+$/i.test(s))return true;try{const u=new URL(s,window.location.origin);return u.protocol==='https:'||u.protocol==='http:';}catch(_){return false;}}
+function sanitizeRenderedHtml(rawHtml){const parser=new DOMParser();const doc=parser.parseFromString(String(rawHtml??''),'text/html');doc.querySelectorAll('script,iframe,object,embed,form,link,meta,style,base').forEach(el=>el.remove());return doc.body.innerHTML;}
+function renderLatexToHtml(latex,displayMode){const clean=String(latex??'').trim();if(!clean||!window.katex)return escapeHtml(clean);try{return window.katex.renderToString(clean,{displayMode:Boolean(displayMode),throwOnError:false});}catch(_){return escapeHtml(clean);}}
+function formatMathSegmentsInText(text){const src=String(text??'');if(!src.includes('$'))return escapeHtml(src).replace(/\n/g,'<br>');const tokenRegex=/(\$\$[\s\S]+?\$\$|\$(?!\$)(?:\\.|[^$\n])+?\$(?!\$))/g;let result='',lastIndex=0,match;while((match=tokenRegex.exec(src))!==null){if(match.index>lastIndex)result+=escapeHtml(src.slice(lastIndex,match.index)).replace(/\n/g,'<br>');const tok=match[0];result+=tok.startsWith('$$')?renderLatexToHtml(tok.slice(2,-2),true):renderLatexToHtml(tok.slice(1,-1),false);lastIndex=tokenRegex.lastIndex;}if(lastIndex<src.length)result+=escapeHtml(src.slice(lastIndex)).replace(/\n/g,'<br>');return result;}
+function renderRichAndMathContent(rawValue){const str=String(rawValue??'');if(!str.trim())return '';if(!/<\/?[a-z][\s\S]*>/i.test(str))return formatMathSegmentsInText(str);return sanitizeRenderedHtml(str);}
+
+function triggerOptionImagePicker(key){$('file-img-opsi-'+key.toLowerCase())?.click();}
+function compressImageFileToDataUrl(file,maxWidth=640,quality=0.78){return new Promise((resolve,reject)=>{const r=new FileReader();r.onerror=()=>reject(new Error('Gagal membaca gambar.'));r.onload=()=>{const img=new Image();img.onerror=()=>reject(new Error('Gambar tidak valid.'));img.onload=()=>{let w=img.width,h=img.height;if(w>maxWidth){h=Math.round((h*maxWidth)/w);w=maxWidth;}const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);resolve(c.toDataURL(file.type==='image/png'?'image/png':'image/jpeg',quality));};img.src=String(r.result||'');};r.readAsDataURL(file);});}
+async function handleOptionImageSelected(key,file){const k=key.toLowerCase();if(!file)return;try{optionImagesData[k]=await compressImageFileToDataUrl(file);refreshOptionMediaPreview(k);}catch(e){showToast(e.message,'error');}}
+function removeOptionImage(key){const k=key.toLowerCase();optionImagesData[k]='';refreshOptionMediaPreview(k);}
+function extractOptionParts(rawVal){const str=String(rawVal??'').trim();const m=str.match(/<img\b[^>]*\bsrc\s*=\s*["']([^"']+)["'][^>]*>/i);if(m&&isSafeImageSrc(m[1]))return{text:str.replace(m[0],'').trim(),imgSrc:m[1].trim()};return{text:str,imgSrc:''};}
+function composeOptionValueForSave(key){const k=key.toLowerCase(),t=($('input-opsi-'+k)?.value||'').trim(),img=optionImagesData[k]||'';if(img&&isSafeImageSrc(img)){const tag=`<img src="${escapeHtml(img)}" style="max-width:180px;height:auto;border-radius:6px;">`;return t?`${t} ${tag}`:tag;}return t;}
+function refreshOptionMediaPreview(key){const k=key.toLowerCase(),box=$('preview-media-opsi-'+k);if(!box)return;const img=optionImagesData[k];if(!img){box.classList.add('d-none');box.innerHTML='';return;}box.classList.remove('d-none');box.innerHTML=`<div class="d-flex align-items-center gap-2 mt-2"><img src="${escapeHtml(img)}" class="option-img-thumb"><button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" onclick="removeOptionImage('${k}')">Hapus</button></div>`;}
+function buildOptionRowHtml(optUpper){const k=optUpper.toLowerCase();return `<div class="option-row-card"><div class="input-group"><span class="input-group-text fw-bold">${optUpper}</span><input id="input-opsi-${k}" class="form-control" placeholder="Opsi ${optUpper}"><button type="button" class="btn btn-outline-primary" onclick="triggerOptionImagePicker('${k}')"><i class="fa-solid fa-image"></i></button></div><input id="file-img-opsi-${k}" type="file" class="d-none" accept="image/*" onchange="handleOptionImageSelected('${k}',this.files[0])"><div id="preview-media-opsi-${k}" class="d-none"></div></div>`;}
+
+function aturTipeSoal(){const tipe=$('soal-tipe')?.value,box=$('container-opsi-jawaban');if(!box)return;box.innerHTML='';['a','b','c','d'].forEach(k=>optionImagesData[k]='');if(tipe==='PG'||tipe==='PG_Komplek'){box.innerHTML=`<label class="form-label fw-bold">Pilihan Jawaban</label>${['A','B','C','D'].map(o=>buildOptionRowHtml(o)).join('')}${tipe==='PG'?'<label class="form-label fw-bold mt-2">Kunci Jawaban (A/B/C/D)</label><input id="input-kunci-soal" class="form-control text-uppercase" required placeholder="A">':'<label class="form-label fw-bold mt-2">Centang semua kunci benar</label><div class="d-flex gap-4">'+['A','B','C','D'].map(o=>`<label><input type="checkbox" class="k-komplek" value="${o}"> ${o}</label>`).join('')+'</div>'}`;}else if(tipe==='BS'){box.innerHTML=`<label class="form-label fw-bold">Pernyataan Benar/Salah</label><table class="table table-bordered"><thead><tr><th>No</th><th>Pernyataan</th><th>Kunci</th></tr></thead><tbody>${[1,2,3,4].map(n=>`<tr><td>${n}</td><td><input id="bs-pernyataan-${n}" class="form-control" ${n===1?'required':''}></td><td><select id="bs-kunci-${n}" class="form-select"><option value="B">Benar</option><option value="S">Salah</option></select></td></tr>`).join('')}</tbody></table>`;}else{box.innerHTML='<label class="form-label fw-bold">Pedoman Jawaban</label><input id="input-kunci-soal" class="form-control" required placeholder="Kata kunci jawaban...">';}}
+
+async function kirimSoalBaru(e){
+  e.preventDefault();const tipe=$('soal-tipe').value;let a='',b='',c='',d='',k='';
+  if(tipe==='PG_Komplek'){const keys=[...document.querySelectorAll('.k-komplek:checked')].map(x=>x.value);if(!keys.length){showToast('Pilih minimal satu kunci.','warning');return;}k=keys.join(',');a=composeOptionValueForSave('a');b=composeOptionValueForSave('b');c=composeOptionValueForSave('c');d=composeOptionValueForSave('d');}
+  else if(tipe==='BS'){k='BS_TABLE';a=$('bs-pernyataan-1').value.trim()?$('bs-pernyataan-1').value.trim()+'|'+$('bs-kunci-1').value:'';b=$('bs-pernyataan-2').value.trim()?$('bs-pernyataan-2').value.trim()+'|'+$('bs-kunci-2').value:'';c=$('bs-pernyataan-3').value.trim()?$('bs-pernyataan-3').value.trim()+'|'+$('bs-kunci-3').value:'';d=$('bs-pernyataan-4').value.trim()?$('bs-pernyataan-4').value.trim()+'|'+$('bs-kunci-4').value:'';}
+  else{a=$('input-opsi-a')?composeOptionValueForSave('a'):'';b=$('input-opsi-b')?composeOptionValueForSave('b'):'';c=$('input-opsi-c')?composeOptionValueForSave('c'):'';d=$('input-opsi-d')?composeOptionValueForSave('d'):'';k=$('input-kunci-soal')?.value.trim().toUpperCase()||'';}
+
+  const payload={
+    kelas:$('soal-kelas').value, mapel:$('soal-mapel').value, tipe,
+    pertanyaan:quill?quill.root.innerHTML:'',
+    opsi_a:a, opsi_b:b, opsi_c:c, opsi_d:d, kunci:k, bobot:Number($('soal-bobot').value)||1
+  };
+  const editId=$('edit-row-id').value;
+  showLoading('Menyimpan soal ke Supabase...');
+  try {
+    const res = editId
+      ? await sbClient.from('bank_soal').update(payload).eq('id', Number(editId))
+      : await sbClient.from('bank_soal').insert(payload);
+    if(res.error)throw res.error;
+    hideLoading();showToast('Soal berhasil disimpan.','success');resetFormSoal();switchTab('tab-banksoal',$('menu-banksoal'));
+  } catch(err){hideLoading();showToast(err.message||err,'error');}
+}
+function resetFormSoal(){$('form-input-soal').reset();$('edit-row-id').value='';$('form-title-label').textContent='Input Soal Manual';if(quill)quill.setText('');aturTipeSoal();}
+
+// 5. GENERATOR SOAL AI VIA EDGE FUNCTION
+async function generateSoalAI(e){
+  e?.preventDefault();
+  const payload={kelas:$('ai-kelas').value,mapel:$('ai-mapel').value,topik:$('ai-topik').value.trim(),jumlah:Number($('ai-jumlah').value),tipe:$('ai-tipe').value,kesulitan:$('ai-kesulitan').value,instruksi:$('ai-instruksi').value.trim()};
+  showLoading('Gemini AI sedang menyusun soal...');
+  try {
+    const { data, error } = await sbClient.functions.invoke('generate-soal-ai', { body: payload });
+    hideLoading();
+    if(error)throw error;
+    if(data?.error)throw new Error(data.error);
+    renderAIPreview(data,payload,'Input Manual AI');
+  } catch(err){hideLoading();showToast('Gagal AI: '+(err.message||err),'error');}
+}
+
+function setupDropZone(){const z=$('doc-drop-zone');if(!z)return;['dragenter','dragover'].forEach(ev=>z.addEventListener(ev,e=>{e.preventDefault();z.classList.add('dragover');}));['dragleave','drop'].forEach(ev=>z.addEventListener(ev,e=>{e.preventDefault();z.classList.remove('dragover');}));z.addEventListener('drop',e=>{const f=e.dataTransfer.files?.[0];if(f)showSelectedDocument(f);});}
+function showSelectedDocument(file){if(!file)return;selectedDocFile=file;$('doc-file-name').textContent='File dipilih: '+file.name;}
+async function extractDocumentText(file){const ext=file.name.split('.').pop().toLowerCase();if(ext==='pdf'){const bytes=new Uint8Array(await file.arrayBuffer());const pdf=await pdfjsLib.getDocument({data:bytes}).promise;let pages=[];for(let i=1;i<=pdf.numPages;i++){const p=await pdf.getPage(i);const c=await p.getTextContent();pages.push(c.items.map(x=>x.str).join(' '));}return pages.join('\n');}if(ext==='docx'){const r=await mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});return r.value;}return await file.text();}
+async function generateSoalDariDokumen(e){
+  e.preventDefault();if(!selectedDocFile){showToast('Pilih dokumen terlebih dahulu.','warning');return;}
+  showLoading('Membaca dokumen & menyusun soal...');
+  try {
+    const ext=await extractDocumentText(selectedDocFile);
+    const payload={kelas:$('doc-kelas').value,mapel:$('doc-mapel').value,jumlah:Number($('doc-jumlah').value),tipe:$('doc-tipe').value,kesulitan:$('doc-kesulitan').value,instruksi:$('doc-instruksi').value.trim(),topik:selectedDocFile.name,teksDokumen:ext.slice(0,45000)};
+    const { data, error } = await sbClient.functions.invoke('generate-soal-ai', { body: payload });
+    hideLoading();
+    if(error)throw error;
+    if(data?.error)throw new Error(data.error);
+    renderAIPreview(data,payload,'Dokumen: '+selectedDocFile.name);
+  } catch(err){hideLoading();showToast(err.message||err,'error');}
+}
+
+function renderAIPreview(res,meta,source){
+  generatedSoalListTemp=(res&&res.soal)?res.soal:[];
+  if(!generatedSoalListTemp.length){showToast('Tidak ada soal dihasilkan.','warning');return;}
+  $('ai-result-container').classList.remove('d-none');
+  $('ai-preview-count').textContent=generatedSoalListTemp.length+' soal siap disimpan';
+  $('ai-preview-meta').textContent=`${source} • ${meta.mapel} • Kelas ${meta.kelas}`;
+  $('ai-list-preview').innerHTML=generatedSoalListTemp.map((q,i)=>`<div class="preview-question"><div class="d-flex justify-content-between mb-1"><strong>#${i+1} (${escapeHtml(q.tipe)})</strong><span class="badge text-bg-light border">Bobot ${q.bobot}</span></div><div>${renderRichAndMathContent(q.pertanyaan)}</div><div class="small text-secondary mt-2">Kunci: <strong class="text-success">${escapeHtml(q.kunci)}</strong></div></div>`).join('');
+  $('ai-result-container').scrollIntoView({behavior:'smooth'});
+}
+
+async function simpanSoalAI(){
+  if(!generatedSoalListTemp.length)return;
+  showLoading('Menyimpan '+generatedSoalListTemp.length+' soal ke Supabase...');
+  try {
+    const rows = generatedSoalListTemp.map(q=>({
+      mapel: q.mapel, kelas: q.kelas, tipe: q.tipe, pertanyaan: q.pertanyaan,
+      opsi_a: q.opsiA||'', opsi_b: q.opsiB||'', opsi_c: q.opsiC||'', opsi_d: q.opsiD||'',
+      kunci: q.kunci, bobot: Number(q.bobot)||1
+    }));
+    const { error } = await sbClient.from('bank_soal').insert(rows);
+    if(error)throw error;
+    hideLoading();showToast(rows.length+' soal berhasil disimpan ke Bank Soal.','success');batalSoalAI();switchTab('tab-banksoal',$('menu-banksoal'));
+  } catch(err){hideLoading();showToast(err.message||err,'error');}
+}
+function batalSoalAI(){generatedSoalListTemp=[];$('ai-result-container').classList.add('d-none');$('ai-list-preview').innerHTML='';}
+
+// 6. BANK SOAL
+async function loadBankSoalList(){
+  showLoading('Memuat Bank Soal...');
+  const { data, error } = await sbClient.from('bank_soal').select('*').order('id', { ascending: false });
+  hideLoading();
+  if(error){showToast(error.message,'error');return;}
+  globalBankSoalData=(data||[]).map(r=>({
+    id:r.id, mapel:r.mapel, tipe:r.tipe, pertanyaan:r.pertanyaan,
+    opsiA:r.opsi_a, opsiB:r.opsi_b, opsiC:r.opsi_c, opsiD:r.opsi_d,
+    kunci:r.kunci, bobot:r.bobot, kelas:r.kelas
+  }));
+  filterBankSoalTable();
+}
+
+function resetFilterBankSoal(){$('filter-kelas-bank').value='';$('filter-mapel-bank').value='';$('table-banksoal-wrapper').classList.add('d-none');filterBankSoalTable();}
+function filterBankSoalTable(){
+  const k=$('filter-kelas-bank').value, m=$('filter-mapel-bank').value;
+  const f=globalBankSoalData.filter(s=>(!k||String(s.kelas)===k)&&(!m||s.mapel===m));
+  const grp={};f.forEach(s=>{const key=`${s.kelas}|${s.mapel}`;(grp[key]=grp[key]||[]).push(s);});
+  $('summary-cards-grid').innerHTML=Object.entries(grp).map(([key,items])=>{const[kl,mp]=key.split('|');return `<div class="col-md-4"><div class="card card-custom p-3 h-100" style="border-left:4px solid var(--green);cursor:pointer" onclick="openSoalGroup('${escapeHtml(kl)}','${escapeHtml(mp)}')"><h6 class="fw-bold mb-1">${escapeHtml(mp)}</h6><div class="small text-secondary mb-2">Kelas ${escapeHtml(kl)}</div><span class="badge text-bg-success">${items.length} Soal</span></div></div>`;}).join('')||'<div class="col-12"><div class="alert alert-secondary">Belum ada soal yang sesuai filter.</div></div>';
+  if(k||m)renderBankSoalRows(f,`Daftar Soal (${f.length})`);
+}
+function openSoalGroup(k,m){$('filter-kelas-bank').value=k;$('filter-mapel-bank').value=m;const f=globalBankSoalData.filter(s=>String(s.kelas)===k&&s.mapel===m);renderBankSoalRows(f,`${m} — Kelas ${k}`);}
+function renderBankSoalRows(list,title){
+  $('table-banksoal-wrapper').classList.remove('d-none');$('table-banksoal-title').textContent=title;
+  $('tabel-banksoal-body').innerHTML=list.map(s=>`<tr><td>${escapeHtml(s.kelas)}</td><td>${escapeHtml(s.mapel)}</td><td>${escapeHtml(s.tipe)}</td><td><div>${renderRichAndMathContent(s.pertanyaan)}</div></td><td class="text-success fw-bold">${escapeHtml(s.kunci)}</td><td>${s.bobot}</td><td class="text-nowrap"><button class="btn btn-sm btn-warning me-1" onclick="editSoal(${s.id})"><i class="fa-solid fa-pen"></i></button><button class="btn btn-sm btn-danger" onclick="hapusSoal(${s.id})"><i class="fa-solid fa-trash"></i></button></td></tr>`).join('');
+}
+
+function editSoal(id){
+  const s=globalBankSoalData.find(x=>Number(x.id)===Number(id));if(!s)return;
+  switchTab('tab-inputsoal',$('menu-inputsoal'));
+  $('form-title-label').textContent='Edit Soal';$('edit-row-id').value=s.id;
+  $('soal-kelas').value=s.kelas;$('soal-mapel').value=s.mapel;$('soal-tipe').value=s.tipe;aturTipeSoal();
+  if(quill)quill.root.innerHTML=s.pertanyaan;$('soal-bobot').value=s.bobot;
+  if(s.tipe==='PG'||s.tipe==='PG_Komplek'){
+    ['a','b','c','d'].forEach(k=>{const p=extractOptionParts(s['opsi'+k.toUpperCase()]||'');if($('input-opsi-'+k))$('input-opsi-'+k).value=p.text;optionImagesData[k]=p.imgSrc;refreshOptionMediaPreview(k);});
+    if(s.tipe==='PG')$('input-kunci-soal').value=s.kunci;
+    else{const ks=String(s.kunci).split(',');document.querySelectorAll('.k-komplek').forEach(cb=>cb.checked=ks.includes(cb.value));}
+  }else if(s.tipe==='BS'){
+    [s.opsiA,s.opsiB,s.opsiC,s.opsiD].forEach((v,i)=>{if(v){const[p,k]=v.split('|');$('bs-pernyataan-'+(i+1)).value=p||'';$('bs-kunci-'+(i+1)).value=k||'B';}});
+  }else $('input-kunci-soal').value=s.kunci;
+}
+async function hapusSoal(id){if(!await showConfirmModal('Hapus soal ini permanen?',{danger:true}))return;showLoading('Menghapus soal...');await sbClient.from('bank_soal').delete().eq('id',id);hideLoading();loadBankSoalList();}
+
+// 7. REKAP NILAI
+async function loadRekapNilaiData(){
+  showLoading('Memuat rekap nilai...');
+  const { data } = await sbClient.from('rekap_nilai').select('*').order('id', { ascending: false });
+  hideLoading();
+  globalRekapData=(data||[]).map(r=>({
+    timestamp:r.timestamp_str, nama:r.nama, kelas:r.kelas, mapel:r.mapel, nilai:Number(r.nilai)||0
+  }));
+  filterRekapNilai();
+}
+function filterRekapNilai(){
+  const k=$('filter-kelas-rekap').value, m=$('filter-mapel-rekap').value;
+  const f=globalRekapData.filter(r=>(!k||r.kelas===k)&&(!m||r.mapel===m));
+  const grp={};f.forEach(r=>{const key=`${r.kelas}|${r.mapel}`;(grp[key]=grp[key]||[]).push(r);});
+  $('summary-rekap-cards-grid').innerHTML=Object.entries(grp).map(([key,items])=>{const[kl,mp]=key.split('|');const avg=(items.reduce((a,b)=>a+Number(b.nilai),0)/items.length).toFixed(1);return `<div class="col-md-4"><div class="card card-custom p-3 h-100" style="border-left:4px solid var(--green);cursor:pointer" onclick="openRekapGroup('${escapeHtml(kl)}','${escapeHtml(mp)}')"><h6 class="fw-bold mb-1">${escapeHtml(mp)}</h6><div class="small text-secondary mb-2">Kelas ${escapeHtml(kl)} • ${items.length} siswa</div><span class="badge text-bg-primary">Rata-rata ${avg}</span></div></div>`;}).join('')||'<div class="col-12"><div class="alert alert-secondary">Belum ada data nilai.</div></div>';
+  if(k||m)renderRekapRows(f);
+}
+function openRekapGroup(k,m){$('filter-kelas-rekap').value=k;$('filter-mapel-rekap').value=m;renderRekapRows(globalRekapData.filter(r=>r.kelas===k&&r.mapel===m));}
+function renderRekapRows(list){
+  $('printable-area-wrapper').classList.remove('d-none');$('btn-cetak-rekap').classList.remove('d-none');
+  const sorted=[...list].sort((a,b)=>Number(b.nilai)-Number(a.nilai));
+  $('tabel-rekap-body').innerHTML=sorted.map((r,i)=>`<tr><td>${i+1}</td><td>${escapeHtml(r.timestamp)}</td><td>${escapeHtml(r.nama)}</td><td>${escapeHtml(r.kelas)}</td><td>${escapeHtml(r.mapel)}</td><td class="fw-bold text-success">${r.nilai}</td><td>${i+1}</td></tr>`).join('');
+}
+
+// 8. CETAK ADMINISTRASI
+function toggleFormCetakFields(){const j=$('cetak-jenis').value;$('wrap-cetak-mapel').style.display=(j==='kartu')?'none':'block';$('wrap-cetak-tanggal').style.display=(j==='kartu')?'none':'block';$('wrap-cetak-pengawas').style.display=(j==='kartu')?'none':'flex';$('wrap-cetak-catatan').style.display=(j==='berita')?'block':'none';}
+function formatTanggalIndo(iso){if(!iso)return '-';const d=new Date(iso+'T00:00:00');return new Intl.DateTimeFormat('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(d);}
+function buildKopSuratHtml(){return `<table class="kop-surat-table"><tr><td style="width:76px;text-align:center"><img src="${escapeHtml(schoolSettings.logoUrl)}" class="kop-logo-img" onerror="this.style.display='none'"></td><td style="text-align:center"><div style="font-size:12px;font-weight:700">${escapeHtml(schoolSettings.namaYayasan)}</div><div style="font-size:18px;font-weight:800">${escapeHtml(schoolSettings.namaSekolah)}</div><div style="font-size:12px;font-weight:700">${escapeHtml(schoolSettings.subJudulSekolah)}</div><div style="font-size:10.5px">${escapeHtml(schoolSettings.alamatSekolah)}</div><div style="font-size:10px">${escapeHtml(schoolSettings.kontakSekolah)}</div></td><td style="width:76px"></td></tr></table>`;}
+
+function generatePreviewCetak(){
+  const jenis=$('cetak-jenis').value, kelasF=$('cetak-kelas').value, mapel=$('cetak-mapel').value||'(Pilih Mata Pelajaran)', tglStr=formatTanggalIndo($('cetak-tanggal').value), jam=$('cetak-jam').value||'-', ruang=$('cetak-ruang').value||'-', pengawas1=$('cetak-pengawas1').value||'....................................', nip1=$('cetak-nip1').value||'-', catatan=$('cetak-catatan').value||'';
+  let siswaList=kelasF?masterSiswaList.filter(s=>s.kelas===kelasF):[...masterSiswaList];
+  if(!siswaList.length)siswaList=[{noPeserta:'26-01-001',nisn:'0091234567',nama:'Contoh Peserta 1',kelas:kelasF||'7A',ruang:ruang,username:'peserta01',password:'12345'}];
+  const out=$('print-admin-output');
+
+  if(jenis==='kartu'){
+    out.innerHTML=`<div class="kartu-grid">${siswaList.map(s=>`<div class="kartu-peserta-box"><div class="kartu-kop"><img src="${escapeHtml(schoolSettings.logoUrl)}"><div style="flex:1;text-align:center"><div style="font-weight:800;font-size:11px">KARTU PESERTA UJIAN</div><div style="font-weight:700;font-size:10.5px">${escapeHtml(schoolSettings.namaSekolah)}</div><div style="font-size:9px">${escapeHtml(schoolSettings.namaKegiatan)} TA ${escapeHtml(schoolSettings.tahunAjaran)}</div></div></div><table class="kartu-table w-100"><tr><td style="width:95px">No. Peserta</td><td>: <strong>${escapeHtml(s.noPeserta||'-')}</strong></td></tr><tr><td>Nama Siswa</td><td>: <strong>${escapeHtml(s.nama)}</strong></td></tr><tr><td>Kelas / Ruang</td><td>: ${escapeHtml(s.kelas)} / ${escapeHtml(s.ruang||ruang)}</td></tr><tr><td>Username</td><td>: <code>${escapeHtml(s.username||'-')}</code></td></tr><tr><td>Password</td><td>: <code>${escapeHtml(s.password||'-')}</code></td></tr></table><div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:8px"><div style="width:48px;height:58px;border:1px dashed #64748b;display:flex;align-items:center;justify-content:center;font-size:8px;color:#64748b">Foto 3x4</div><div style="text-align:center;font-size:9.5px"><div>${escapeHtml(schoolSettings.kotaSurat)}, Kepala Sekolah</div><div style="height:26px"></div><div style="font-weight:700;text-decoration:underline">${escapeHtml(schoolSettings.kepalaSekolah)}</div></div></div></div>`).join('')}</div>`;
+  }else if(jenis==='hadir'){
+    out.innerHTML=`${buildKopSuratHtml()}<div style="text-align:center;margin-bottom:14px"><div style="font-weight:800;font-size:15px">DAFTAR HADIR PESERTA UJIAN</div><div style="font-weight:700;font-size:12px">${escapeHtml(schoolSettings.namaKegiatan)} — TA ${escapeHtml(schoolSettings.tahunAjaran)}</div></div><table style="width:100%;font-size:12px;margin-bottom:12px"><tr><td style="width:140px">Kelas / Ruang</td><td>: <strong>${escapeHtml(kelasF||'Semua Kelas')}</strong> / ${escapeHtml(ruang)}</td><td style="width:130px">Hari / Tanggal</td><td>: ${escapeHtml(tglStr)}</td></tr><tr><td>Mata Pelajaran</td><td>: <strong>${escapeHtml(mapel)}</strong></td><td>Waktu Ujian</td><td>: ${escapeHtml(jam)}</td></tr></table><table class="table table-bordered border-dark table-sm" style="font-size:11.5px"><thead><tr style="background:#f1f5f9;text-align:center"><th style="width:36px">No</th><th style="width:110px">No. Peserta</th><th>Nama Lengkap Peserta</th><th style="width:70px">Kelas</th><th style="width:150px">Tanda Tangan</th><th style="width:90px">Ket.</th></tr></thead><tbody>${siswaList.map((s,i)=>`<tr><td class="text-center">${i+1}</td><td class="text-center">${escapeHtml(s.noPeserta||'-')}</td><td>${escapeHtml(s.nama)}</td><td class="text-center">${escapeHtml(s.kelas)}</td><td style="height:28px">${i%2===0?(i+1)+'.':'&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+(i+1)+'.'}</td><td></td></tr>`).join('')}</tbody></table><div style="display:flex;justify-content:flex-end;margin-top:24px;font-size:12px"><div style="width:240px;text-align:center"><div>${escapeHtml(schoolSettings.kotaSurat)}, ${escapeHtml(tglStr.split(',')[1]||tglStr)}</div><div>Pengawas Ruang,</div><div style="height:54px"></div><div style="font-weight:700;text-decoration:underline">${escapeHtml(pengawas1)}</div><div>NIP/NUPTK. ${escapeHtml(nip1)}</div></div></div>`;
+  }else{
+    out.innerHTML=`${buildKopSuratHtml()}<div style="text-align:center;margin-bottom:16px"><div style="font-weight:800;font-size:15px">BERITA ACARA PELAKSANAAN UJIAN</div><div style="font-weight:700;font-size:12px">${escapeHtml(schoolSettings.namaKegiatan)} — TA ${escapeHtml(schoolSettings.tahunAjaran)}</div></div><div style="font-size:12.5px;line-height:1.7;text-align:justify"><p>Pada hari ini <strong>${escapeHtml(tglStr)}</strong>, bertempat di <strong>${escapeHtml(schoolSettings.namaSekolah)}</strong> (${escapeHtml(ruang)}), telah diselenggarakan ujian berbasis komputer dengan rincian sebagai berikut:</p><table style="width:100%;margin:10px 0 14px 16px;font-size:12.5px"><tr><td style="width:180px">1. Mata Pelajaran</td><td>: <strong>${escapeHtml(mapel)}</strong></td></tr><tr><td>2. Kelas / Rombel</td><td>: <strong>${escapeHtml(kelasF||'Semua Kelas')}</strong></td></tr><tr><td>3. Waktu Pelaksanaan</td><td>: ${escapeHtml(jam)}</td></tr><tr><td>4. Jumlah Peserta Seharusnya</td><td>: <strong>${siswaList.length}</strong> siswa</td></tr><tr><td>5. Jumlah Peserta Hadir</td><td>: ........ siswa</td></tr><tr><td>6. Jumlah Peserta Tidak Hadir</td><td>: ........ siswa</td></tr></table><p><strong>Catatan Kejadian Selama Ujian Berlangsung:</strong></p><div style="border:1px solid #000;padding:10px 12px;min-height:60px;margin-bottom:14px">${escapeHtml(catatan)}</div><p>Demikian Berita Acara ini dibuat dengan sesungguhnya untuk dapat dipergunakan sebagaimana mestinya.</p></div><div style="display:flex;justify-content:space-between;margin-top:28px;font-size:12px"><div style="width:230px;text-align:center"><div>Mengetahui,</div><div>Kepala ${escapeHtml(schoolSettings.namaSekolah)}</div><div style="height:56px"></div><div style="font-weight:700;text-decoration:underline">${escapeHtml(schoolSettings.kepalaSekolah)}</div><div>NIP. ${escapeHtml(schoolSettings.nipKepalaSekolah)}</div></div><div style="width:230px;text-align:center"><div>${escapeHtml(schoolSettings.kotaSurat)}, ${escapeHtml(tglStr.split(',')[1]||tglStr)}</div><div>Pengawas Ruang Ujian,</div><div style="height:56px"></div><div style="font-weight:700;text-decoration:underline">${escapeHtml(pengawas1)}</div><div>NIP/NUPTK. ${escapeHtml(nip1)}</div></div></div>`;
+  }
+}
+function cetakDokumenAdmin(){generatePreviewCetak();setTimeout(()=>window.print(),200);}
+
+// 9. MASTER DATA SEKOLAH (SUPABASE)
+async function loadMasterDataAll(silent=false){
+  if(!silent)showLoading('Menyinkronkan Master Data...');
+  try {
+    const [mRes, gRes, sRes, kRes, pRes] = await Promise.all([
+      sbClient.from('data_mapel').select('*').order('id', { ascending: true }),
+      sbClient.from('data_guru').select('*').order('nama', { ascending: true }),
+      sbClient.from('data_siswa').select('*').order('kelas', { ascending: true }),
+      sbClient.from('data_kelas').select('*').order('nama', { ascending: true }),
+      sbClient.from('pengaturan').select('*')
+    ]);
+    if(!silent)hideLoading();
+
+    masterMapelList = mRes.data || [];
+    masterGuruList = (gRes.data || []).map(g=>({id:g.id,nip:g.nip,nama:g.nama,mapel:g.mapel,jabatan:g.jabatan,noHp:g.no_hp}));
+    masterSiswaList = (sRes.data || []).map(s=>({id:s.id,nisn:s.nisn,noPeserta:s.no_peserta,nama:s.nama,kelas:s.kelas,ruang:s.ruang,username:s.username,password:s.password}));
+    masterKelasList = (kRes.data || []).map(k=>({id:k.id,nama:k.nama,tingkat:k.tingkat,waliKelas:k.wali_kelas,ruangDefault:k.ruang_default}));
+
+    if (pRes.data && pRes.data.length) {
+      pRes.data.forEach(r => { schoolSettings[r.key] = r.value; });
+    }
+
+    $('dash-master-siswa').textContent=masterSiswaList.length;
+    $('dash-master-guru').textContent=masterGuruList.length;
+    $('dash-master-kelas').textContent=masterKelasList.length;
+    $('dash-master-mapel').textContent=masterMapelList.length;
+
+    populateMapelAndKelasDropdowns();applySchoolSettingsToUI();
+    renderTabelMasterSiswa();renderTabelMasterGuru();renderTabelMasterMapel();renderTabelMasterKelas();
+  } catch (err) {
+    if(!silent)hideLoading();
+    showToast('Gagal memuat Master Data: '+(err.message||err),'error');
+  }
+}
+
+function renderTabelMasterSiswa(){
+  const kf=$('filter-ms-siswa-kelas')?.value||'', q=($('search-ms-siswa')?.value||'').trim().toLowerCase();
+  const list=masterSiswaList.filter(s=>(!kf||s.kelas===kf)&&(!q||s.nama.toLowerCase().includes(q)||(s.nisn||'').includes(q)));
+  $('count-master-siswa').textContent=list.length;
+  $('tbody-master-siswa').innerHTML=list.map((s,i)=>`<tr><td>${i+1}</td><td><code>${escapeHtml(s.noPeserta)}</code></td><td>${escapeHtml(s.nisn)}</td><td class="fw-semibold">${escapeHtml(s.nama)}</td><td><span class="badge text-bg-light border text-dark">${escapeHtml(s.kelas)}</span></td><td>${escapeHtml(s.ruang)}</td><td><code>${escapeHtml(s.username)}</code></td><td><code>${escapeHtml(s.password)}</code></td><td class="text-nowrap"><button class="btn btn-sm btn-warning py-0 px-2 me-1" onclick="editMasterSiswa(${s.id})"><i class="fa-solid fa-pen"></i></button><button class="btn btn-sm btn-danger py-0 px-2" onclick="hapusMasterItem('data_siswa',${s.id})"><i class="fa-solid fa-trash"></i></button></td></tr>`).join('')||'<tr><td colspan="9" class="text-center text-secondary py-3">Belum ada data siswa.</td></tr>';
+}
+async function submitMasterSiswa(e){
+  e.preventDefault();const id=$('ms-siswa-id').value;const nama=$('ms-siswa-nama').value.trim();const rand=Math.floor(1000+Math.random()*9000);
+  const payload={nisn:$('ms-siswa-nisn').value.trim(),no_peserta:$('ms-siswa-nopes').value.trim()||('26-'+rand),nama,kelas:$('ms-siswa-kelas').value.toUpperCase(),ruang:$('ms-siswa-ruang').value.trim()||'Ruang 01',username:$('ms-siswa-user').value.trim()||(nama.split(' ')[0].toLowerCase()+rand),password:$('ms-siswa-pass').value.trim()||String(rand)};
+  showLoading('Menyimpan data siswa...');
+  const res = id ? await sbClient.from('data_siswa').update(payload).eq('id',Number(id)) : await sbClient.from('data_siswa').insert(payload);
+  hideLoading();if(res.error){showToast(res.error.message,'error');return;}
+  resetFormMasterSiswa();loadMasterDataAll(true);showToast('Data siswa tersimpan.','success');
+}
+function editMasterSiswa(id){const s=masterSiswaList.find(x=>Number(x.id)===Number(id));if(!s)return;$('ms-siswa-id').value=s.id;$('ms-siswa-nisn').value=s.nisn;$('ms-siswa-nopes').value=s.noPeserta;$('ms-siswa-nama').value=s.nama;$('ms-siswa-kelas').value=s.kelas;$('ms-siswa-ruang').value=s.ruang;$('ms-siswa-user').value=s.username;$('ms-siswa-pass').value=s.password;}
+function resetFormMasterSiswa(){$('form-master-siswa').reset();$('ms-siswa-id').value='';}
+function downloadTemplateSiswaCSV(){const csv='NISN,NoPeserta,Nama,Kelas,Ruang,Username,Password\n0091112233,26-01-001,Ahmad Fauzi,7A,Ruang 01,fauzi01,12345\n';const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='Template_Siswa_SMP_Al_Falah.csv';a.click();}
+async function importSiswaCSV(file){if(!file)return;const text=await file.text();const lines=text.split(/\r?\n/).filter(Boolean).slice(1);const list=lines.map(l=>{const p=l.split(/[,;]/).map(x=>x.trim());return{nisn:p[0]||'',no_peserta:p[1]||'',nama:p[2]||'',kelas:(p[3]||'').toUpperCase(),ruang:p[4]||'Ruang 01',username:p[5]||'',password:p[6]||''};}).filter(x=>x.nama&&x.kelas);if(!list.length){showToast('Format CSV tidak valid.','warning');return;}showLoading('Mengimpor '+list.length+' siswa...');const{error}=await sbClient.from('data_siswa').insert(list);hideLoading();if(error){showToast(error.message,'error');return;}loadMasterDataAll(true);showToast(list.length+' siswa berhasil diimpor.','success');}
+
+function renderTabelMasterGuru(){$('tbody-master-guru').innerHTML=masterGuruList.map((g,i)=>`<tr><td>${i+1}</td><td>${escapeHtml(g.nip)}</td><td class="fw-semibold">${escapeHtml(g.nama)}</td><td>${escapeHtml(g.mapel)}</td><td>${escapeHtml(g.jabatan)}</td><td>${escapeHtml(g.noHp)}</td><td class="text-nowrap"><button class="btn btn-sm btn-warning py-0 px-2 me-1" onclick="editMasterGuru(${g.id})"><i class="fa-solid fa-pen"></i></button><button class="btn btn-sm btn-danger py-0 px-2" onclick="hapusMasterItem('data_guru',${g.id})"><i class="fa-solid fa-trash"></i></button></td></tr>`).join('')||'<tr><td colspan="7" class="text-center text-secondary py-3">Belum ada data guru.</td></tr>';}
+async function submitMasterGuru(e){e.preventDefault();const id=$('ms-guru-id').value;const payload={nip:$('ms-guru-nip').value.trim(),nama:$('ms-guru-nama').value.trim(),mapel:$('ms-guru-mapel').value,jabatan:$('ms-guru-jabatan').value.trim(),no_hp:$('ms-guru-hp').value.trim()};showLoading('Menyimpan...');const res=id?await sbClient.from('data_guru').update(payload).eq('id',Number(id)):await sbClient.from('data_guru').insert(payload);hideLoading();if(res.error){showToast(res.error.message,'error');return;}resetFormMasterGuru();loadMasterDataAll(true);showToast('Data guru tersimpan.','success');}
+function editMasterGuru(id){const g=masterGuruList.find(x=>Number(x.id)===Number(id));if(!g)return;$('ms-guru-id').value=g.id;$('ms-guru-nip').value=g.nip;$('ms-guru-nama').value=g.nama;$('ms-guru-mapel').value=g.mapel;$('ms-guru-jabatan').value=g.jabatan;$('ms-guru-hp').value=g.noHp;}
+function resetFormMasterGuru(){$('form-master-guru').reset();$('ms-guru-id').value='';}
+
+function renderTabelMasterMapel(){$('tbody-master-mapel').innerHTML=masterMapelList.map((m,i)=>`<tr><td>${i+1}</td><td><code>${escapeHtml(m.kode)}</code></td><td class="fw-semibold">${escapeHtml(m.nama)}</td><td>${escapeHtml(m.kelompok)}</td><td>${m.kkm}</td><td class="text-nowrap"><button class="btn btn-sm btn-warning py-0 px-2 me-1" onclick="editMasterMapel(${m.id})"><i class="fa-solid fa-pen"></i></button><button class="btn btn-sm btn-danger py-0 px-2" onclick="hapusMasterItem('data_mapel',${m.id})"><i class="fa-solid fa-trash"></i></button></td></tr>`).join('');}
+async function submitMasterMapel(e){e.preventDefault();const id=$('ms-mapel-id').value;const payload={kode:$('ms-mapel-kode').value.trim().toUpperCase(),nama:$('ms-mapel-nama').value.trim(),kelompok:$('ms-mapel-kelompok').value,kkm:Number($('ms-mapel-kkm').value)||75};showLoading('Menyimpan...');const res=id?await sbClient.from('data_mapel').update(payload).eq('id',Number(id)):await sbClient.from('data_mapel').insert(payload);hideLoading();if(res.error){showToast(res.error.message,'error');return;}resetFormMasterMapel();loadMasterDataAll(true);showToast('Mata pelajaran tersimpan.','success');}
+function editMasterMapel(id){const m=masterMapelList.find(x=>Number(x.id)===Number(id));if(!m)return;$('ms-mapel-id').value=m.id;$('ms-mapel-kode').value=m.kode;$('ms-mapel-nama').value=m.nama;$('ms-mapel-kelompok').value=m.kelompok;$('ms-mapel-kkm').value=m.kkm;}
+function resetFormMasterMapel(){$('form-master-mapel').reset();$('ms-mapel-id').value='';}
+
+function renderTabelMasterKelas(){$('tbody-master-kelas').innerHTML=masterKelasList.map((k,i)=>`<tr><td>${i+1}</td><td class="fw-bold">${escapeHtml(k.nama)}</td><td>Kelas ${escapeHtml(k.tingkat)}</td><td>${escapeHtml(k.waliKelas)}</td><td>${escapeHtml(k.ruangDefault)}</td><td class="text-nowrap"><button class="btn btn-sm btn-warning py-0 px-2 me-1" onclick="editMasterKelas(${k.id})"><i class="fa-solid fa-pen"></i></button><button class="btn btn-sm btn-danger py-0 px-2" onclick="hapusMasterItem('data_kelas',${k.id})"><i class="fa-solid fa-trash"></i></button></td></tr>`).join('');}
+async function submitMasterKelas(e){e.preventDefault();const id=$('ms-kelas-id').value;const payload={nama:$('ms-kelas-nama').value.trim().toUpperCase(),tingkat:$('ms-kelas-tingkat').value,wali_kelas:$('ms-kelas-wali').value.trim(),ruang_default:$('ms-kelas-ruang').value.trim()||'Ruang 01'};showLoading('Menyimpan...');const res=id?await sbClient.from('data_kelas').update(payload).eq('id',Number(id)):await sbClient.from('data_kelas').insert(payload);hideLoading();if(res.error){showToast(res.error.message,'error');return;}resetFormMasterKelas();loadMasterDataAll(true);showToast('Data kelas tersimpan.','success');}
+function editMasterKelas(id){const k=masterKelasList.find(x=>Number(x.id)===Number(id));if(!k)return;$('ms-kelas-id').value=k.id;$('ms-kelas-nama').value=k.nama;$('ms-kelas-tingkat').value=k.tingkat;$('ms-kelas-wali').value=k.waliKelas;$('ms-kelas-ruang').value=k.ruangDefault;}
+function resetFormMasterKelas(){$('form-master-kelas').reset();$('ms-kelas-id').value='';}
+
+async function hapusMasterItem(table,id){if(!await showConfirmModal('Hapus data master ini?',{danger:true}))return;showLoading('Menghapus...');await sbClient.from(table).delete().eq('id',Number(id));hideLoading();loadMasterDataAll(true);showToast('Data dihapus.','success');}
+
+// 10. PENGATURAN SEKOLAH (SUPABASE)
+function applySchoolSettingsToUI(){
+  document.querySelectorAll('.js-school-logo').forEach(img=>{if(schoolSettings.logoUrl)img.src=schoolSettings.logoUrl;});
+  document.querySelectorAll('.js-school-name').forEach(el=>el.textContent=schoolSettings.namaSekolah||'SMP AL FALAH');
+  document.querySelectorAll('.js-school-sub').forEach(el=>el.textContent=schoolSettings.subJudulSekolah||'');
+  document.querySelectorAll('.js-nama-kegiatan').forEach(el=>el.textContent=schoolSettings.namaKegiatan||'');
+  document.querySelectorAll('.js-tahun-ajaran').forEach(el=>el.textContent=schoolSettings.tahunAjaran||'');
+  document.querySelectorAll('.js-kop-judul').forEach(el=>el.textContent=`${schoolSettings.namaSekolah} ${schoolSettings.subJudulSekolah}`);
+}
+function fillPengaturanForm(){$('set-yayasan').value=schoolSettings.namaYayasan||'';$('set-sekolah').value=schoolSettings.namaSekolah||'';$('set-subjudul').value=schoolSettings.subJudulSekolah||'';$('set-kota').value=schoolSettings.kotaSurat||'';$('set-alamat').value=schoolSettings.alamatSekolah||'';$('set-kontak').value=schoolSettings.kontakSekolah||'';$('set-kegiatan').value=schoolSettings.namaKegiatan||'';$('set-ta').value=schoolSettings.tahunAjaran||'';$('set-kepsek').value=schoolSettings.kepalaSekolah||'';$('set-nip-kepsek').value=schoolSettings.nipKepalaSekolah||'';$('set-logo-url').value=schoolSettings.logoUrl||'';$('preview-logo-setting').src=schoolSettings.logoUrl||'';updateKopLivePreview();}
+function updateKopLivePreview(){const temp={...schoolSettings,namaYayasan:$('set-yayasan').value,namaSekolah:$('set-sekolah').value,subJudulSekolah:$('set-subjudul').value,alamatSekolah:$('set-alamat').value,kontakSekolah:$('set-kontak').value,logoUrl:$('set-logo-url').value};$('preview-logo-setting').src=temp.logoUrl;$('live-kop-preview').innerHTML=`<table class="kop-surat-table"><tr><td style="width:64px;text-align:center"><img src="${escapeHtml(temp.logoUrl)}" style="width:54px;height:54px;object-fit:contain"></td><td style="text-align:center"><div style="font-size:10px;font-weight:700">${escapeHtml(temp.namaYayasan)}</div><div style="font-size:15px;font-weight:800">${escapeHtml(temp.namaSekolah)}</div><div style="font-size:10.5px;font-weight:700">${escapeHtml(temp.subJudulSekolah)}</div><div style="font-size:9px">${escapeHtml(temp.alamatSekolah)}</div><div style="font-size:8.5px">${escapeHtml(temp.kontakSekolah)}</div></td></tr></table>`;}
+async function handleUploadLogoSetting(file){if(!file)return;try{const url=await compressImageFileToDataUrl(file,220,0.85);$('set-logo-url').value=url;updateKopLivePreview();showToast('Logo siap disimpan.','info');}catch(e){showToast(e.message,'error');}}
+async function submitPengaturanSekolah(e){
+  e.preventDefault();
+  const payload={namaYayasan:$('set-yayasan').value.trim(),namaSekolah:$('set-sekolah').value.trim(),subJudulSekolah:$('set-subjudul').value.trim(),kotaSurat:$('set-kota').value.trim(),alamatSekolah:$('set-alamat').value.trim(),kontakSekolah:$('set-kontak').value.trim(),namaKegiatan:$('set-kegiatan').value.trim(),tahunAjaran:$('set-ta').value.trim(),kepalaSekolah:$('set-kepsek').value.trim(),nipKepalaSekolah:$('set-nip-kepsek').value.trim(),logoUrl:$('set-logo-url').value.trim()};
+  const rows = Object.entries(payload).map(([key, value]) => ({ key, value }));
+  showLoading('Menyimpan pengaturan sekolah...');
+  const { error } = await sbClient.from('pengaturan').upsert(rows, { onConflict: 'key' });
+  hideLoading();
+  if(error){showToast(error.message,'error');return;}
+  Object.assign(schoolSettings,payload);applySchoolSettingsToUI();showToast('Pengaturan sekolah berhasil disimpan!','success');
+}
+</script>
+</body>
+</html>
