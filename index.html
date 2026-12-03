@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
+  <title>Ujian Siswa - SMP AL FALAH</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./config.js"></script>
+  <style>
+    html, body {
+      height: 100vh; margin: 0; background-color: #f4f6f9;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      user-select: none; -webkit-user-select: none; overflow: hidden;
+    }
+    input, textarea, select { user-select: text; -webkit-user-select: text; }
+    .anbk-header {
+      background: linear-gradient(110deg, #146c43, #198754); color: white;
+      padding: 8px 20px; box-shadow: 0 2px 6px rgba(0,0,0,0.14);
+      flex-shrink: 0; min-height: 54px; position: relative; z-index: 10;
+    }
+    .app-wrapper { display: flex; flex-direction: column; height: 100dvh; width: 100vw; overflow: hidden; }
+    .main-container {
+      flex: 1; display: flex; align-items: center; justify-content: center;
+      padding: 15px; overflow-y: auto; position: relative; isolation: isolate; background-color: #e9ecef;
+    }
+    .main-container::before {
+      content: ""; position: fixed; inset: -12px;
+      background-image:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.35) 100%),
+        url('https://lh3.googleusercontent.com/d/1YGENEmWrmMHXY1KrYKSSdkjbj0xVnbGU');
+      background-size: cover; background-position: center; filter: blur(4px); z-index: -1; pointer-events: none;
+    }
+    .app-wrapper:has(#ujian-section:not(.d-none)) .main-container { background-color: #f4f6f9; align-items: stretch; overflow: hidden; }
+    .app-wrapper:has(#ujian-section:not(.d-none)) .main-container::before { display: none; }
+    .card-custom { border: none; border-radius: 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.08); background: #ffffff; width: 100%; }
+    .welcome-card, #login-section .card-custom, .result-card {
+      background: rgba(255, 255, 255, 0.88) !important; backdrop-filter: blur(14px);
+      border: 1.5px solid rgba(255, 255, 255, 0.85) !important;
+      max-width: 520px; margin: auto; padding: clamp(1rem, 3vw, 2rem) !important;
+    }
+    .header-logo { width: 34px; height: 34px; object-fit: contain; border-radius: 50%; background: #fff; padding: 2px; }
+    .school-logo { width: 74px; height: 74px; object-fit: contain; display: block; margin: 0 auto 12px; }
+    .nav-soal-btn { width: 34px; height: 34px; margin: 2px; font-weight: bold; font-size: 0.8rem; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+    #ujian-section { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+    #ujian-section > .row, #ujian-section .col-12 { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+    #ujian-section .col-12 { max-width: 1180px; margin: 0 auto; }
+    #ujian-section > .row > .col-12 > .card-custom:not(.bg-success) { flex: 1; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+    #ujian-card-wrapper { flex: 1; overflow-y: auto; padding-right: 4px; }
+    #teks-pertanyaan img, #opsi-container img { max-width: 100% !important; max-height: 170px !important; height: auto !important; border-radius: 6px; }
+    #loading-overlay { position: fixed; inset: 0; background: rgba(255,255,255,0.94); z-index: 2147483647; display: none; flex-direction: column; align-items: center; justify-content: center; }
+    #violation-modal { position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 2147483640; display: none; align-items: center; justify-content: center; padding: 15px; }
+    #konfirmasi-selesai-modal { position: fixed; inset: 0; z-index: 2147483645; background: rgba(15,23,42,0.55); display: none; align-items: center; justify-content: center; padding: 16px; }
+    #konfirmasi-selesai-modal.is-open { display: flex !important; }
+    .swal-konfirmasi-popup { width: min(94vw, 520px); padding: 1.5rem; border-radius: 22px; text-align: center; background: #fff; box-shadow: 0 24px 55px rgba(15,23,42,0.28); }
+    .konfirmasi-stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+    .konfirmasi-stat-box { border-radius: 12px; padding: 10px 6px; border: 1px solid #cbd5e1; }
+    .konfirmasi-stat-num { font-size: 1.5rem; font-weight: 800; display: block; }
+    .floating-exam-footer { position: fixed; left: 0; right: 0; bottom: 8px; text-align: center; color: #fff; font-weight: 700; font-size: 0.8rem; text-shadow: 0 1px 4px rgba(0,0,0,.7); pointer-events: none; z-index: 1050; }
+    body:has(#ujian-section:not(.d-none)) .floating-exam-footer { display: none !important; }
+    #btn-toggle-oretan { display: none; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px; border: 1.5px solid rgba(255,255,255,.75); background: rgba(255,255,255,.18); color: #fff; cursor: pointer; }
+    #btn-toggle-oretan.aktif { background: #ffc107; color: #0f172a; }
+    #oretan-mini-bar { position: fixed; display: none; align-items: center; gap: 3px; padding: 4px; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; box-shadow: 0 6px 20px rgba(0,0,0,.18); z-index: 1070; }
+    #oretan-mini-bar.tampil { display: inline-flex; }
+    .oretan-ico-btn { width: 26px; height: 26px; border: 0; border-radius: 6px; background: transparent; cursor: pointer; }
+    .oretan-ico-btn.selected { background: #d1e7dd; color: #146c43; }
+    .oretan-dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+    #kanvas-oretan-cbt { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 1045; display: none; touch-action: none; cursor: crosshair; }
+    #kanvas-oretan-cbt.mode-grid { background-image: linear-gradient(to right, rgba(25,135,84,.09) 1px, transparent 1px), linear-gradient(to bottom, rgba(25,135,84,.09) 1px, transparent 1px); background-size: 22px 22px; }
+    #kanvas-oretan-cbt.tembus-klik { pointer-events: none; }
+  </style>
+</head>
+<body oncontextmenu="return false" oncopy="return false" onpaste="return false" oncut="return false">
+
+  <div id="loading-overlay">
+    <div class="spinner-border text-success mb-3" style="width: 3rem; height: 3rem;"></div>
+    <h5 class="fw-bold text-success" id="loading-text">Tunggu ya, on proses...!</h5>
+  </div>
+
+  <div id="violation-modal">
+    <div class="card p-4 text-center shadow-lg bg-white w-100" style="max-width: 400px; border-radius: 12px;">
+      <i class="fas fa-exclamation-triangle fa-3x text-warning mb-3"></i>
+      <h4 class="fw-bold text-danger fs-5" id="modal-title">Peringatan Layar Penuh</h4>
+      <p id="violation-text" class="text-secondary my-2 small"></p>
+      <div class="alert alert-warning py-2 mb-2">
+        <small class="fw-bold">Waktu kembali: <span id="countdown-timer" class="fs-5 font-monospace text-danger">10</span> detik</small>
+      </div>
+      <button type="button" class="btn btn-success fw-bold py-2 w-100 mt-2" onclick="kembaliKeFullscreen()">
+        <i class="fas fa-expand me-2"></i>Kembali ke Layar Penuh
+      </button>
+    </div>
+  </div>
+
+  <div id="konfirmasi-selesai-modal">
+    <div class="swal-konfirmasi-popup" onclick="event.stopPropagation()">
+      <img src="https://lh3.googleusercontent.com/d/1Gd7DfEXhBhu0m2TOKgHr8xt-qAOCxYkA" alt="Logo" class="school-logo js-siswa-logo">
+      <p class="fw-semibold text-dark">Apakah Anda yakin ingin mengakhiri ujian dan mengumpulkan seluruh jawaban sekarang?</p>
+      <div class="konfirmasi-stats-grid">
+        <div class="konfirmasi-stat-box bg-primary-subtle"><span id="stat-total-soal" class="konfirmasi-stat-num text-primary">0</span><small>Total Soal</small></div>
+        <div class="konfirmasi-stat-box bg-success-subtle"><span id="stat-sudah-dijawab" class="konfirmasi-stat-num text-success">0</span><small>Dijawab</small></div>
+        <div class="konfirmasi-stat-box bg-danger-subtle"><span id="stat-belum-dijawab" class="konfirmasi-stat-num text-danger">0</span><small>Belum</small></div>
+      </div>
+      <div class="d-flex gap-2 mt-3">
+        <button type="button" class="btn btn-danger flex-fill fw-bold py-2" onclick="batalKonfirmasiSelesai()">Batal</button>
+        <button type="button" class="btn btn-success flex-fill fw-bold py-2" onclick="konfirmasiSelesaiYa()">OK, Kumpulkan!</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-wrapper">
+    <div class="anbk-header d-flex justify-content-between align-items-center">
+      <div class="d-flex align-items-center">
+        <img src="https://lh3.googleusercontent.com/d/1Gd7DfEXhBhu0m2TOKgHr8xt-qAOCxYkA" alt="Logo" class="header-logo me-2 js-siswa-logo">
+        <div>
+          <h5 class="mb-0 fw-bold fs-6"><span class="js-siswa-sekolah">SMP AL FALAH</span> - <span class="js-siswa-sub">Karangharjo Silo Jember</span></h5>
+        </div>
+      </div>
+      <div class="d-flex align-items-center gap-3">
+        <div id="user-info-header" class="text-light fw-bold small"></div>
+        <a href="./admin.html" class="btn btn-outline-light btn-sm py-0 px-2" title="Portal Admin"><i class="fas fa-user-shield"></i></a>
+      </div>
+    </div>
+
+    <div class="main-container" id="main-scroll-container">
+      <!-- 1. PETUNJUK -->
+      <div id="petunjuk-section" class="row justify-content-center w-100 m-0">
+        <div class="col-12 col-md-8 col-lg-5 p-0">
+          <div class="card card-custom welcome-card text-center">
+            <img src="https://lh3.googleusercontent.com/d/1Gd7DfEXhBhu0m2TOKgHr8xt-qAOCxYkA" alt="Logo" class="school-logo js-siswa-logo">
+            <h4 class="text-success fw-bold fs-5">Selamat Mengerjakan</h4>
+            <h4 class="text-success fw-bold fs-5 js-siswa-kegiatan">Asesmen Sumatif Akhir Semester (ASAS)!</h4>
+            <p class="text-muted small mb-2">"Fokus pada soal, tetap tenang, dan kerjakan dengan jujur. Kamu pasti bisa!"</p>
+            <hr class="my-2">
+            <ul class="list-group list-group-flush mb-3 small text-secondary text-start">
+              <li class="list-group-item px-0 bg-transparent border-0"><i class="fa fa-check-circle text-success me-2"></i>Pastikan identitas, kelas, dan token ujian sudah benar.</li>
+              <li class="list-group-item px-0 bg-transparent border-0"><i class="fa fa-check-circle text-success me-2"></i>Penulisan Nama Lengkap sesuai Kartu Peserta Ujian.</li>
+              <li class="list-group-item px-0 bg-transparent border-0"><i class="fas fa-check-circle text-success me-2"></i>Ujian berjalan dalam mode <strong>Layar Penuh (Full Screen)</strong>.</li>
+              <li class="list-group-item px-0 bg-transparent border-0"><i class="fas fa-check-circle text-success me-2"></i>Keluar layar penuh selama 10 detik akan dicatat sebagai pelanggaran.</li>
+            </ul>
+            <button type="button" class="btn btn-success w-100 py-2 fw-bold shadow-sm rounded-3" onclick="siapMemulaiUjian()">
+              <i class="fas fa-expand me-2"></i>Siap Memulai Ujian
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. LOGIN SISWA -->
+      <div id="login-section" class="row justify-content-center w-100 m-0 d-none">
+        <div class="col-12 col-md-8 col-lg-4 p-0">
+          <div class="card card-custom p-4">
+            <img src="https://lh3.googleusercontent.com/d/1Gd7DfEXhBhu0m2TOKgHr8xt-qAOCxYkA" alt="Logo" class="school-logo js-siswa-logo">
+            <h3 class="text-center mb-1 text-success fw-bold fs-5">Login Peserta</h3>
+            <h3 class="text-center mb-1 text-success fw-bold fs-6 js-siswa-kegiatan">Asesmen Sumatif Akhir Semester</h3>
+            <h3 class="text-center mb-3 text-success fw-bold fs-6"><span class="js-siswa-sekolah">SMP AL FALAH</span> · TA <span class="js-siswa-ta">2026/2027</span></h3>
+            <form id="form-login" onsubmit="mulaiUjianSiswa(event)" class="text-start">
+              <div class="mb-2">
+                <label class="form-label fw-bold small mb-1">Nama Lengkap</label>
+                <input type="text" id="nama" class="form-control form-control-sm" placeholder="Masukkan nama lengkap" autocomplete="off" required>
+              </div>
+              <div class="mb-2">
+                <label class="form-label fw-bold small mb-1">Kelas</label>
+                <select id="kelas" class="form-select form-select-sm" onchange="loadUjianAktif()" required>
+                  <option value="">-- Pilih Kelas --</option>
+                  <option value="7A">7A</option><option value="7B">7B</option><option value="7C">7C</option><option value="7D">7D</option>
+                  <option value="8A">8A</option><option value="8B">8B</option><option value="8C">8C</option><option value="8D">8D</option>
+                  <option value="9A">9A</option><option value="9B">9B</option><option value="9C">9C</option><option value="9D">9D</option>
+                </select>
+              </div>
+              <div class="mb-2">
+                <label class="form-label fw-bold small mb-1">Mata Pelajaran / Ujian Aktif</label>
+                <select id="pilihan-ujian" class="form-select form-select-sm" required>
+                  <option value="">-- Pilih kelas terlebih dahulu --</option>
+                </select>
+              </div>
+              <div class="mb-3">
+                <label class="form-label fw-bold small mb-1">Token Ujian</label>
+                <input type="text" id="token-input" class="form-control form-control-sm text-uppercase" placeholder="Masukkan Token" autocomplete="off" required>
+              </div>
+              <button type="submit" id="btn-submit-login" class="btn btn-success w-100 py-2 fw-bold">
+                <i class="fas fa-sign-in-alt me-2"></i>Mulai Mengerjakan
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. HALAMAN UJIAN -->
+      <div id="ujian-section" class="w-100 m-0 d-none py-2">
+        <div class="row justify-content-center">
+          <div class="col-12 col-lg-9">
+            <div class="card card-custom p-2 px-3 mb-2 bg-success text-white d-flex flex-row justify-content-between align-items-center shadow-sm">
+              <span class="fw-bold small"><i class="fas fa-clock me-2"></i>Sisa Waktu: <span id="timer-display" class="font-monospace">00:00:00</span></span>
+              <div class="d-flex align-items-center gap-2">
+                <button type="button" id="btn-toggle-oretan" title="Papan Oretan Matematika"><i class="fas fa-pen-to-square"></i></button>
+                <button class="btn btn-light btn-sm text-success fw-bold px-3 py-1" type="button" data-bs-toggle="collapse" data-bs-target="#collapseDaftarSoal">
+                  <i class="fas fa-th-large me-1"></i> Daftar Soal
+                </button>
+              </div>
+            </div>
+            <div class="collapse mb-2" id="collapseDaftarSoal">
+              <div class="card card-custom p-3 bg-light border">
+                <h6 class="fw-bold text-secondary border-bottom pb-1 mb-2 small">Navigasi Nomor Soal</h6>
+                <div id="nav-nomor-container" class="d-flex flex-wrap"></div>
+                <div class="mt-2 text-end">
+                  <button type="button" class="btn btn-danger btn-sm fw-bold px-3" onclick="konfirmasiSelesai()">
+                    <i class="fas fa-flag-checkered me-1"></i> Selesai Ujian
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div class="card card-custom p-3 mb-2">
+              <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-2">
+                <span class="fw-bold text-secondary small" id="nomer-soal-label">Soal No 1</span>
+                <span class="badge bg-secondary" id="status-ragu">Ragu-ragu: Tidak</span>
+              </div>
+              <div id="ujian-card-wrapper">
+                <div id="teks-pertanyaan" class="fs-6 mb-2"></div>
+                <div class="list-group mt-2" id="opsi-container"></div>
+              </div>
+            </div>
+            <div class="d-flex justify-content-between gap-2">
+              <button type="button" class="btn btn-danger px-3 py-2 flex-fill fw-bold" onclick="navSoal('prev')">Sebelumnya</button>
+              <button type="button" class="btn btn-warning text-dark px-3 py-2 flex-fill fw-bold" onclick="toggleRagu()">Ragu-ragu</button>
+              <button type="button" id="btn-next-selesai" class="btn btn-primary px-3 py-2 flex-fill fw-bold" onclick="navSoal('next')">Selanjutnya</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. HASIL -->
+      <div id="hasil-section" class="row justify-content-center w-100 m-0 d-none">
+        <div class="col-12 col-md-8 col-lg-5 p-0 text-center">
+          <div class="card card-custom result-card">
+            <img src="https://lh3.googleusercontent.com/d/1Gd7DfEXhBhu0m2TOKgHr8xt-qAOCxYkA" alt="Logo" class="school-logo js-siswa-logo">
+            <h3 class="text-success fw-bold fs-5">Ujian Selesai!</h3>
+            <div id="sync-status-badge" class="mb-2">
+              <span class="badge bg-warning text-dark"><i class="fas fa-spinner fa-spin me-1"></i>Menyimpan hasil ke Supabase...</span>
+            </div>
+            <div class="alert alert-success py-3 mt-2">
+              <h4 class="mb-2 fs-6">Jumlah Benar: <span id="skor-akhir" class="fw-bold"></span></h4>
+              <p class="mb-0 small bg-white p-3 rounded text-dark">"Nilai sekolahmu bisa saja diukur dengan angka, tetapi kualitas dirimu diukur dari seberapa besar rasa ingin tahu, kegigihan, dan kebaikan hatimu."</p>
+            </div>
+            <button type="button" class="btn btn-success mt-2 px-4 py-2 fw-bold w-100" onclick="keluarKeLogin()">
+              <i class="fas fa-sign-out-alt me-2"></i>Keluar ke Halaman Utama
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="floating-exam-footer">@2026 - <span class="js-siswa-sekolah">SMP AL FALAH</span> | Portal Asesmen Digital</footer>
+
+  <!-- TOOLBAR ORETAN MATEMATIKA -->
+  <div id="oretan-mini-bar">
+    <button type="button" class="oretan-ico-btn selected" id="tool-pen" title="Tulis"><i class="fas fa-pen"></i></button>
+    <button type="button" class="oretan-ico-btn" id="tool-pointer" title="Pilih Jawaban"><i class="fas fa-arrow-pointer"></i></button>
+    <button type="button" class="oretan-ico-btn selected" data-warna="#1e293b"><span class="oretan-dot" style="background:#1e293b;"></span></button>
+    <button type="button" class="oretan-ico-btn" data-warna="#0d6efd"><span class="oretan-dot" style="background:#0d6efd;"></span></button>
+    <button type="button" class="oretan-ico-btn" data-warna="#dc3545"><span class="oretan-dot" style="background:#dc3545;"></span></button>
+    <button type="button" class="oretan-ico-btn" id="tool-eraser" title="Hapus"><i class="fas fa-eraser"></i></button>
+    <button type="button" class="oretan-ico-btn" id="tool-grid" title="Kotak"><i class="fas fa-border-all"></i></button>
+    <button type="button" class="oretan-ico-btn text-danger" id="tool-clear" title="Bersihkan"><i class="fas fa-trash-can"></i></button>
+  </div>
+  <canvas id="kanvas-oretan-cbt"></canvas>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    let bankSoal=[], currentIndex=0, jawabanSiswa={}, dataSiswaGlobal={}, daftarUjianAktif=[];
+    let jumlahPelanggaran=0, ujianSedangBerlangsung=false, modeLoginAktif=false, modeHasilAktif=false;
+    let timerInterval=null, sisaDetikUjian=0, peringatan10MenitTampil=false;
+    let countdownPelanggaranInterval=null, sisaDetikPelanggaran=10, sedangMengirimHasil=false;
+    let heartbeatTimer=null, waktuMulaiStr='';
+
+    const $=id=>document.getElementById(id);
+
+    document.addEventListener('DOMContentLoaded', async function(){
+      try {
+        const [{ data: setRows }, { data: kelasRows }] = await Promise.all([
+          sbClient.from('pengaturan').select('*'),
+          sbClient.from('data_kelas').select('*').order('nama', { ascending: true })
+        ]);
+        if (setRows && setRows.length) {
+          const p = {};
+          setRows.forEach(r => p[r.key] = r.value);
+          document.querySelectorAll('.js-siswa-logo').forEach(img => { if (p.logoUrl) img.src = p.logoUrl; });
+          document.querySelectorAll('.js-siswa-sekolah').forEach(el => el.textContent = p.namaSekolah || 'SMP AL FALAH');
+          document.querySelectorAll('.js-siswa-sub').forEach(el => el.textContent = p.subJudulSekolah || '');
+          document.querySelectorAll('.js-siswa-kegiatan').forEach(el => el.textContent = p.namaKegiatan || '');
+          document.querySelectorAll('.js-siswa-ta').forEach(el => el.textContent = p.tahunAjaran || '2026/2027');
+        }
+        if (kelasRows && kelasRows.length) {
+          const sel = $('kelas');
+          if (sel) {
+            sel.innerHTML = '<option value="">-- Pilih Kelas --</option>' +
+              kelasRows.map(k => `<option value="${k.nama}">${k.nama}</option>`).join('');
+          }
+        }
+      } catch (err) {
+        console.warn('Gagal memuat pengaturan awal:', err);
+      }
+    });
+
+    async function kirimHeartbeatMonitoring(statusOverride){
+      if(!dataSiswaGlobal||!dataSiswaGlobal.nama||!dataSiswaGlobal.kelas||!dataSiswaGlobal.mapel)return;
+      let terjawab=0;
+      bankSoal.forEach((_,idx)=>{
+        const j=jawabanSiswa[idx]?.jawaban;
+        if(Array.isArray(j)?j.length>0:(typeof j==='object'&&j!==null?Object.keys(j).length>0:String(j||'').trim()!==''))terjawab++;
+      });
+      const nowStr = formatWIBTimestamp();
+      if (!waktuMulaiStr) waktuMulaiStr = nowStr;
+
+      await sbClient.from('monitoring_siswa').upsert({
+        session_id: 'SES-' + Date.now().toString().slice(-6),
+        nama: dataSiswaGlobal.nama.trim(),
+        kelas: dataSiswaGlobal.kelas.trim().toUpperCase(),
+        mapel: dataSiswaGlobal.mapel.trim(),
+        status: statusOverride || (ujianSedangBerlangsung ? 'MENGERJAKAN' : 'SELESAI'),
+        progres: `${terjawab}/${bankSoal.length}`,
+        pelanggaran: jumlahPelanggaran,
+        waktu_mulai: waktuMulaiStr,
+        last_heartbeat: nowStr,
+        device_info: navigator.platform || 'Browser'
+      }, { onConflict: 'nama,kelas,mapel' });
+    }
+
+    function showLoading(pesan){$('loading-text').innerText=pesan||'Tunggu ya, on proses...!';$('loading-overlay').style.display='flex';}
+    function hideLoading(){$('loading-overlay').style.display='none';}
+
+    function siapMemulaiUjian(){
+      masukFullscreen();
+      $('petunjuk-section').classList.add('d-none');
+      $('login-section').classList.remove('d-none');
+      modeLoginAktif=true;
+    }
+
+    async function loadUjianAktif(){
+      const kelasVal=$('kelas').value;
+      const selectUjian=$('pilihan-ujian');
+      if(!kelasVal){selectUjian.innerHTML='<option value="">-- Pilih kelas terlebih dahulu --</option>';return;}
+      showLoading('Memuat daftar ujian aktif...');
+      try {
+        const { data, error } = await sbClient
+          .from('ujian')
+          .select('*')
+          .eq('status', 'AKTIF')
+          .ilike('kelas', kelasVal.trim());
+        hideLoading();
+        if (error) throw error;
+        daftarUjianAktif = (data || []).map(u => ({
+          namaUjian: u.nama, mapel: u.mapel, kelas: u.kelas, durasi: u.durasi, token: u.token
+        }));
+        selectUjian.innerHTML = daftarUjianAktif.length
+          ? '<option value="">-- Pilih Mapel Ujian Aktif --</option>' + daftarUjianAktif.map((u,idx)=>`<option value="${idx}">${u.namaUjian} - ${u.mapel} (${u.durasi} mnt)</option>`).join('')
+          : '<option value="">Tidak ada ujian aktif untuk kelas ini</option>';
+      } catch (err) {
+        hideLoading();
+        alert('Gagal memuat ujian: ' + (err.message || err));
+      }
+    }
+
+    async function mulaiUjianSiswa(e){
+      e.preventDefault();
+      const namaInput=$('nama').value.trim();
+      const kelasInput=$('kelas').value;
+      const idxUjian=$('pilihan-ujian').value;
+      const tokenInput=$('token-input').value.trim().toUpperCase();
+      if(idxUjian===''||!daftarUjianAktif[idxUjian]){alert('Pilih mata pelajaran ujian terlebih dahulu!');return;}
+      const ujianPilihan=daftarUjianAktif[idxUjian];
+      if(tokenInput!==String(ujianPilihan.token).trim().toUpperCase()){alert('Token ujian salah!');return;}
+
+      showLoading('Memvalidasi peserta & menyiapkan soal...');
+      try {
+        const { data: rekapExist, error: errCek } = await sbClient
+          .from('rekap_nilai')
+          .select('id')
+          .ilike('nama', namaInput)
+          .ilike('kelas', kelasInput)
+          .ilike('mapel', ujianPilihan.mapel)
+          .limit(1);
+        if (errCek) throw errCek;
+        if (rekapExist && rekapExist.length > 0) {
+          hideLoading();
+          alert('Anda sudah selesai mengikuti ujian ini.');
+          return;
+        }
+
+        const tingkat = (kelasInput.match(/[789]/) || [''])[0];
+        const { data: soalRows, error: errSoal } = await sbClient
+          .from('bank_soal')
+          .select('*')
+          .ilike('mapel', ujianPilihan.mapel)
+          .in('kelas', ['SEMUA', tingkat]);
+        hideLoading();
+        if (errSoal) throw errSoal;
+
+        if (!soalRows || !soalRows.length) {
+          alert('Soal untuk mapel ini belum tersedia di Bank Soal!');
+          return;
+        }
+
+        dataSiswaGlobal = { nama: namaInput, kelas: kelasInput, mapel: ujianPilihan.mapel };
+        const mappedSoal = soalRows.map(r => ({
+          id: r.id, mapel: r.mapel, tipe: r.tipe, pertanyaan: r.pertanyaan,
+          opsiA: r.opsi_a, opsiB: r.opsi_b, opsiC: r.opsi_c, opsiD: r.opsi_d,
+          kunci: r.kunci, bobot: r.bobot, kelas: r.kelas
+        }));
+
+        bankSoal = shuffleArray(mappedSoal);
+        jawabanSiswa = {};
+        bankSoal.forEach((s, idx) => {
+          const t = String(s.tipe || 'PG').toLowerCase();
+          jawabanSiswa[idx] = { jawaban: (t.includes('komplek') ? [] : ''), ragu: false };
+        });
+
+        sisaDetikUjian = (parseInt(ujianPilihan.durasi) || 90) * 60;
+        peringatan10MenitTampil = false;
+        sedangMengirimHasil = false;
+        waktuMulaiStr = formatWIBTimestamp();
+
+        mulaiTimerUjian();
+        $('login-section').classList.add('d-none');
+        $('ujian-section').classList.remove('d-none');
+        $('user-info-header').innerText = `${dataSiswaGlobal.nama} | ${dataSiswaGlobal.kelas} | ${dataSiswaGlobal.mapel}`;
+        if (typeof window.cekMapelOretan === 'function') window.cekMapelOretan(ujianPilihan.mapel);
+        renderSoal(0);
+        renderNavNomor();
+        masukFullscreen();
+        modeLoginAktif = false;
+        ujianSedangBerlangsung = true;
+        jumlahPelanggaran = 0;
+
+        kirimHeartbeatMonitoring('MENGERJAKAN');
+        if (heartbeatTimer) clearInterval(heartbeatTimer);
+        heartbeatTimer = setInterval(() => { if (ujianSedangBerlangsung) kirimHeartbeatMonitoring('MENGERJAKAN'); }, 25000);
+      } catch (err) {
+        hideLoading();
+        alert('Terjadi kesalahan: ' + (err.message || err));
+      }
+    }
+
+    function mulaiTimerUjian(){
+      if(timerInterval)clearInterval(timerInterval);
+      timerInterval=setInterval(()=>{
+        if(sisaDetikUjian<=0){clearInterval(timerInterval);alert('Waktu ujian habis!');prosesKirimHasil();return;}
+        sisaDetikUjian--;
+        if(sisaDetikUjian===600&&!peringatan10MenitTampil){peringatan10MenitTampil=true;alert('PERINGATAN: Sisa waktu 10 menit lagi!');}
+        const j=Math.floor(sisaDetikUjian/3600),m=Math.floor((sisaDetikUjian%3600)/60),d=sisaDetikUjian%60;
+        $('timer-display').innerText=`${String(j).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(d).padStart(2,'0')}`;
+      },1000);
+    }
+
+    function shuffleArray(a){const arr=[...a];for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]];}return arr;}
+    function masukFullscreen(){const el=document.documentElement;if(el.requestFullscreen)el.requestFullscreen().catch(()=>{});}
+    document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement){if(ujianSedangBerlangsung&&!sedangMengirimHasil)tampilkanPeringatanPelanggaranUjian();else if(modeLoginAktif||modeHasilAktif){$('modal-title').innerText='Wajib Layar Penuh';$('violation-text').innerText='Harap kembali ke mode layar penuh.';$('violation-modal').style.display='flex';}}});
+
+    function tampilkanPeringatanPelanggaranUjian(){
+      if($('violation-modal').style.display==='flex')return;
+      sisaDetikPelanggaran=10;$('countdown-timer').innerText=sisaDetikPelanggaran;
+      $('modal-title').innerText=`Peringatan Pelanggaran ke-${jumlahPelanggaran+1} dari 3`;
+      $('violation-text').innerHTML='Anda keluar dari mode Layar Penuh! Kembali dalam 10 detik.';
+      $('violation-modal').style.display='flex';
+      kirimHeartbeatMonitoring('PELANGGARAN');
+      if(countdownPelanggaranInterval)clearInterval(countdownPelanggaranInterval);
+      countdownPelanggaranInterval=setInterval(()=>{
+        sisaDetikPelanggaran--;$('countdown-timer').innerText=sisaDetikPelanggaran;
+        if(sisaDetikPelanggaran<=0){
+          clearInterval(countdownPelanggaranInterval);$('violation-modal').style.display='none';
+          jumlahPelanggaran++;kirimHeartbeatMonitoring('PELANGGARAN');
+          if(jumlahPelanggaran>=3){alert('3 kali pelanggaran tercapai. Jawaban dikirim otomatis.');prosesKirimHasil();}
+          else alert(`Pelanggaran ke-${jumlahPelanggaran} dicatat.`);
+        }
+      },1000);
+    }
+    function kembaliKeFullscreen(){if(countdownPelanggaranInterval)clearInterval(countdownPelanggaranInterval);$('violation-modal').style.display='none';masukFullscreen();if(ujianSedangBerlangsung)kirimHeartbeatMonitoring('MENGERJAKAN');}
+
+    function renderSoal(index){
+      currentIndex=index;const soal=bankSoal[index];const rawTipe=String(soal.tipe||'PG').trim();const tipeNorm=rawTipe.toLowerCase();
+      $('nomer-soal-label').innerText=`Soal No ${index+1} dari ${bankSoal.length} [${rawTipe.toUpperCase()}]`;
+      const isRagu=jawabanSiswa[index]?.ragu||false;
+      $('status-ragu').innerText=`Ragu-ragu: ${isRagu?'Ya':'Tidak'}`;
+      $('status-ragu').className=isRagu?'badge bg-warning text-dark':'badge bg-secondary';
+      $('teks-pertanyaan').innerHTML=soal.pertanyaan||'';
+      const box=$('opsi-container');box.innerHTML='';
+
+      if(tipeNorm==='bs'||tipeNorm.includes('benar')){
+        const rows=[soal.opsiA,soal.opsiB,soal.opsiC,soal.opsiD].filter(Boolean).map(v=>v.split('|'));
+        const ans=jawabanSiswa[index].jawaban||{};
+        box.innerHTML=`<table class="table table-bordered bg-white"><thead><tr><th>No</th><th>Pernyataan</th><th>Pilihan</th></tr></thead><tbody>${rows.map((r,ri)=>`<tr><td>${ri+1}</td><td>${r[0]}</td><td><div class="btn-group w-100"><input type="radio" class="btn-check" name="bs_${index}_${ri}" id="bsb_${index}_${ri}" ${ans['row_'+ri]==='B'?'checked':''} onclick="pilihBS(${index},'row_${ri}','B')"><label class="btn btn-outline-success btn-sm" for="bsb_${index}_${ri}">Benar</label><input type="radio" class="btn-check" name="bs_${index}_${ri}" id="bss_${index}_${ri}" ${ans['row_'+ri]==='S'?'checked':''} onclick="pilihBS(${index},'row_${ri}','S')"><label class="btn btn-outline-danger btn-sm" for="bss_${index}_${ri}">Salah</label></div></td></tr>`).join('')}</tbody></table>`;
+      }else if(tipeNorm.includes('komplek')){
+        const arr=Array.isArray(jawabanSiswa[index].jawaban)?jawabanSiswa[index].jawaban:[];
+        ['A','B','C','D'].forEach(k=>{const v=soal['opsi'+k];if(v){const chk=arr.includes(k);box.innerHTML+=`<label class="list-group-item list-group-item-action d-flex align-items-center py-2 ${chk?'active bg-success border-success text-white':''}" onclick="pilihKomplek('${k}')"><input class="form-check-input me-3" type="checkbox" ${chk?'checked':''} onclick="event.stopPropagation();pilihKomplek('${k}')"><strong class="me-2">${k}.</strong><div>${v}</div></label>`;}});
+      }else if(tipeNorm.includes('uraian')){
+        box.innerHTML=`<textarea class="form-control" rows="3" placeholder="Ketik jawaban singkat..." oninput="jawabanSiswa[${index}].jawaban=this.value;updateNavNomorStyle()">${jawabanSiswa[index].jawaban||''}</textarea>`;
+      }else{
+        ['A','B','C','D'].forEach(k=>{const v=soal['opsi'+k];if(v){const chk=jawabanSiswa[index].jawaban===k;box.innerHTML+=`<label class="list-group-item list-group-item-action d-flex align-items-center py-2 ${chk?'active bg-success border-success text-white':''}" onclick="pilihPG('${k}')"><input class="form-check-input me-3" type="radio" name="opt" ${chk?'checked':''}><strong class="me-2">${k}.</strong><div>${v}</div></label>`;}});
+      }
+
+      const btnNext=$('btn-next-selesai');
+      if(index===bankSoal.length-1){btnNext.className='btn btn-success px-3 py-2 flex-fill fw-bold';btnNext.innerHTML='<i class="fas fa-flag-checkered me-1"></i> Selesai Ujian';btnNext.onclick=konfirmasiSelesai;}
+      else{btnNext.className='btn btn-primary px-3 py-2 flex-fill fw-bold';btnNext.innerHTML='Selanjutnya';btnNext.onclick=()=>navSoal('next');}
+      updateNavNomorStyle();
+      if(window.MathJax&&MathJax.typesetPromise)MathJax.typesetPromise().catch(()=>{});
+    }
+
+    function pilihPG(k){jawabanSiswa[currentIndex].jawaban=k;renderSoal(currentIndex);}
+    function pilihKomplek(k){let a=Array.isArray(jawabanSiswa[currentIndex].jawaban)?jawabanSiswa[currentIndex].jawaban:[];const i=a.indexOf(k);if(i>-1)a.splice(i,1);else a.push(k);jawabanSiswa[currentIndex].jawaban=a;renderSoal(currentIndex);}
+    function pilihBS(idx,rk,val){if(typeof jawabanSiswa[idx].jawaban!=='object'||!jawabanSiswa[idx].jawaban)jawabanSiswa[idx].jawaban={};jawabanSiswa[idx].jawaban[rk]=val;updateNavNomorStyle();}
+    function toggleRagu(){jawabanSiswa[currentIndex].ragu=!jawabanSiswa[currentIndex].ragu;renderSoal(currentIndex);}
+    function navSoal(d){if(d==='next'&&currentIndex<bankSoal.length-1)renderSoal(currentIndex+1);else if(d==='prev'&&currentIndex>0)renderSoal(currentIndex-1);}
+    function renderNavNomor(){$('nav-nomor-container').innerHTML=bankSoal.map((_,i)=>`<button type="button" id="nav-btn-${i}" class="btn btn-outline-secondary nav-soal-btn" onclick="renderSoal(${i})">${i+1}</button>`).join('');updateNavNomorStyle();}
+    function updateNavNomorStyle(){bankSoal.forEach((_,i)=>{const btn=$('nav-btn-'+i);if(!btn)return;const j=jawabanSiswa[i].jawaban;const ok=Array.isArray(j)?j.length>0:(typeof j==='object'&&j!==null?Object.keys(j).length>0:String(j||'').trim()!=='');btn.className='btn nav-soal-btn '+(jawabanSiswa[i].ragu?'btn-warning text-dark':(ok?'btn-success':'btn-outline-secondary'));btn.style.border=i===currentIndex?'2.5px solid #000':'none';});}
+
+    function konfirmasiSelesai(){
+      let dijawab=0;bankSoal.forEach((_,i)=>{const j=jawabanSiswa[i].jawaban;if(Array.isArray(j)?j.length>0:(typeof j==='object'&&j!==null?Object.keys(j).length>0:String(j||'').trim()!==''))dijawab++;});
+      $('stat-total-soal').innerText=bankSoal.length;$('stat-sudah-dijawab').innerText=dijawab;$('stat-belum-dijawab').innerText=bankSoal.length-dijawab;
+      $('konfirmasi-selesai-modal').classList.add('is-open');
+    }
+    function batalKonfirmasiSelesai(){$('konfirmasi-selesai-modal').classList.remove('is-open');}
+    function konfirmasiSelesaiYa(){batalKonfirmasiSelesai();prosesKirimHasil();}
+
+    async function prosesKirimHasil(){
+      if(sedangMengirimHasil)return;sedangMengirimHasil=true;
+      if(timerInterval)clearInterval(timerInterval);
+      if(heartbeatTimer)clearInterval(heartbeatTimer);
+      ujianSedangBerlangsung=false;modeHasilAktif=true;
+
+      let totalBobot=0,diperoleh=0,totalBenar=0;
+      bankSoal.forEach((soal,idx)=>{
+        const b=parseFloat(soal.bobot)||1;totalBobot+=b;
+        const j=jawabanSiswa[idx]?.jawaban||'';const k=String(soal.kunci||'').trim().toUpperCase();
+        const t=String(soal.tipe||'PG').toLowerCase();
+        let rasio=0;
+        if(t.includes('komplek')){
+          const sk=new Set(k.split(',').map(x=>x.trim()).filter(Boolean));
+          const ss=new Set((Array.isArray(j)?j:[]).map(x=>x.toUpperCase()));
+          let ben=0,sal=0;ss.forEach(p=>sk.has(p)?ben++:sal++);
+          if(ben>0&&sk.size>0)rasio=Math.min(1,Math.max(0,(ben-0.5*sal)/sk.size));
+        }else if(t==='bs'||t.includes('benar')){
+          const rows=[soal.opsiA,soal.opsiB,soal.opsiC,soal.opsiD].filter(Boolean).map(v=>v.split('|'));
+          let ben=0;rows.forEach((r,ri)=>{if(j&&j['row_'+ri]===(r[1]||'B').trim().toUpperCase())ben++;});
+          rasio=rows.length?ben/rows.length:0;
+        }else if(t.includes('uraian')){
+          rasio=String(j).trim().toLowerCase()===k.toLowerCase()?1:0;
+        }else{
+          rasio=String(j).trim().toUpperCase()===k?1:0;
+        }
+        diperoleh+=rasio*b;totalBenar+=rasio;
+      });
+
+      const nilaiAkhir = totalBobot>0?Math.round((diperoleh/totalBobot)*100):0;
+      const jumlahBenar = Number(totalBenar.toFixed(2));
+      const totalSoal = bankSoal.length;
+
+      $('ujian-section').classList.add('d-none');
+      $('hasil-section').classList.remove('d-none');
+      $('skor-akhir').innerText=`${jumlahBenar} dari ${totalSoal} soal`;
+
+      try {
+        const { error } = await sbClient.from('rekap_nilai').insert({
+          timestamp_str: formatWIBTimestamp(),
+          nama: dataSiswaGlobal.nama,
+          kelas: dataSiswaGlobal.kelas,
+          mapel: dataSiswaGlobal.mapel,
+          nilai: nilaiAkhir,
+          jumlah_benar: jumlahBenar,
+          total_soal: totalSoal
+        });
+        if (error) throw error;
+        await kirimHeartbeatMonitoring('SELESAI');
+        $('sync-status-badge').innerHTML='<span class="badge bg-success"><i class="fas fa-check-circle me-1"></i>Jawaban berhasil tersimpan ke Supabase</span>';
+      } catch (err) {
+        $('sync-status-badge').innerHTML=`<span class="badge bg-danger">Gagal simpan: ${err.message}</span>`;
+      }
+    }
+
+    function keluarKeLogin(){
+      if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+      modeHasilAktif=false;sedangMengirimHasil=false;waktuMulaiStr='';
+      $('hasil-section').classList.add('d-none');
+      $('petunjuk-section').classList.remove('d-none');
+      $('form-login').reset();$('user-info-header').innerText='';
+    }
+
+    (function(){
+      const btn=$('btn-toggle-oretan'),bar=$('oretan-mini-bar'),cvs=$('kanvas-oretan-cbt'),ctx=cvs.getContext('2d');
+      let aktif=false,draw=false,erase=false,color='#1e293b';
+      window.cekMapelOretan=m=>{btn.style.display=/\b(matematika|mtk)\b/i.test(m||'')?'inline-flex':'none';};
+      btn.onclick=()=>{aktif=!aktif;btn.classList.toggle('aktif',aktif);bar.classList.toggle('tampil',aktif);cvs.style.display=aktif?'block':'none';if(aktif){cvs.width=innerWidth;cvs.height=innerHeight;const r=btn.getBoundingClientRect();bar.style.top=(r.bottom+6)+'px';bar.style.left=Math.max(10,r.left-180)+'px';}};
+      cvs.onpointerdown=e=>{if(!cvs.classList.contains('tembus-klik')){draw=true;ctx.beginPath();ctx.moveTo(e.clientX,e.clientY);}};
+      cvs.onpointermove=e=>{if(!draw)return;ctx.globalCompositeOperation=erase?'destination-out':'source-over';ctx.strokeStyle=color;ctx.lineWidth=erase?20:2.5;ctx.lineTo(e.clientX,e.clientY);ctx.stroke();};
+      onpointerup=()=>draw=false;
+      $('tool-pen').onclick=()=>{erase=false;cvs.classList.remove('tembus-klik');};
+      $('tool-pointer').onclick=()=>cvs.classList.add('tembus-klik');
+      $('tool-eraser').onclick=()=>{erase=!erase;cvs.classList.remove('tembus-klik');};
+      $('tool-grid').onclick=()=>cvs.classList.toggle('mode-grid');
+      $('tool-clear').onclick=()=>ctx.clearRect(0,0,cvs.width,cvs.height);
+      bar.querySelectorAll('[data-warna]').forEach(b=>b.onclick=()=>{erase=false;color=b.dataset.warna;cvs.classList.remove('tembus-klik');});
+    })();
+  </script>
+</body>
+</html>
